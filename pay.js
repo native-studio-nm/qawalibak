@@ -103,13 +103,42 @@
     s.appendChild(el('div', 'font-size:34px;font-weight:900;color:#c6f55e;margin:8px 0 2px;direction:ltr;text-align:left',
       fmt(amount) + ' USDT'));
     s.appendChild(el('div', 'font-size:12px;color:#9aa6bf', 'شبكة ' + cfg.network + ' — 1 USDT = 1 دولار'));
+
+    // The buyer picks how the payment is confirmed: instantly by the gateway, or by
+    // the store's own review. Both end with the same download.
+    s.appendChild(el('div', 'font-size:12.5px;color:#f4f7fb;font-weight:800;margin:14px 0 6px', 'طريقة الدفع'));
+    var mode = 'auto';
+    var opts = el('div', 'display:flex;flex-direction:column;gap:8px');
+    function option(value, title, sub) {
+      var o = el('div', 'border:1px solid #2b3a51;border-radius:12px;padding:11px 12px;cursor:pointer;background:#131d2a');
+      var t = el('div', 'font-weight:800;font-size:13.5px', title);
+      var d = el('div', 'font-size:11.5px;color:#9aa6bf;margin-top:2px', sub);
+      o.appendChild(t); o.appendChild(d);
+      o.onclick = function () {
+        mode = value;
+        [].forEach.call(opts.children, function (c) {
+          c.style.borderColor = '#2b3a51';
+          c.style.background = '#131d2a';
+        });
+        o.style.borderColor = '#c6f55e';
+        o.style.background = '#17220f';
+      };
+      opts.appendChild(o);
+      return o;
+    }
+    var first = option('auto', 'دفع تلقائي — تأكيد فوري', 'يُفتح التحميل مباشرة بعد وصول التحويل');
+    option('manual', 'دفع يدوي — تأكيد من الإدارة', 'ترسل التحويل، وتؤكده الإدارة، ثم يظهر زر التحميل');
+    first.style.borderColor = '#c6f55e';
+    first.style.background = '#17220f';
+    s.appendChild(opts);
+
     var b = el('button', 'width:100%;margin-top:16px;padding:14px;border:none;border-radius:12px;' +
       'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:15px;cursor:pointer', 'متابعة للتحويل');
-    b.onclick = function () { step2(card, title, amount); };
+    b.onclick = function () { step2(card, title, amount, mode); };
     s.appendChild(b);
   }
 
-  function step2(card, title, amount) {
+  function step2(card, title, amount, mode) {
     var s = sheetHTML();
     s.appendChild(steps(2));
     var loading = el('div', 'text-align:center;color:#9aa6bf;padding:24px 0', 'جارٍ تجهيز الطلب…');
@@ -117,7 +146,8 @@
     fetch(API + '/order', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        templateId: cardId(card), slug: cardSlug(card), title: title,
+        templateId: cardId(card), slug: cardSlug(card) || card.getAttribute('data-slug') || '', title: title,
+        mode: mode === 'manual' ? 'manual' : 'auto',
         email: session && session.email ? session.email : '',
         name: session && session.name ? session.name : ''
       })
