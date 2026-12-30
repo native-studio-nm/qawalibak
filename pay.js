@@ -11,6 +11,52 @@
   try { session = JSON.parse(localStorage.getItem('qaw_session') || 'null'); } catch (e) { session = null; }
   window.__qawToken = (session && session.token) || '';
 
+  // The catalogue's own address. Inside the APK the page is loaded from the bundle,
+  // so a relative link leads nowhere: every file link becomes absolute here.
+  var SITE = 'https://native-studio-nm.github.io/qawalibak/';
+  var IN_APP = !!(window.QawNative && (window.QawNative.downloadNamed || window.QawNative.download));
+
+  function absolute(href) {
+    if (!href) return '';
+    if (/^(https?:|mailto:|tel:|#|javascript:)/i.test(href)) return href;
+    return SITE + href.replace(/^\.?\//, '');
+  }
+
+  // One download path for both builds: the app saves the file itself, the browser
+  // just follows the link. openUrl is the second file (the site you can open now).
+  function deliver(url, name, openUrl) {
+    if (window.QawNative && window.QawNative.downloadNamed) {
+      window.QawNative.downloadNamed(url, name || '', openUrl || '');
+      return true;
+    }
+    if (window.QawNative && window.QawNative.download) {
+      window.QawNative.download(url);
+      return true;
+    }
+    if (openUrl) { try { window.open(openUrl, '_blank', 'noopener'); } catch (e) {} }
+    window.location.href = url;
+    return true;
+  }
+
+  var FREE_CSS = '#qaw-free-style{}' +
+    '.card.is-free{border-color:#5f7d33}' +
+    '.card .free-flag{position:absolute;inset-inline-start:10px;top:10px;z-index:3;display:inline-flex;' +
+      'align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:#c6f55e;color:#101a05;' +
+      'font:900 12px/1 system-ui,Arial,sans-serif;letter-spacing:.2px;' +
+      'box-shadow:0 6px 16px rgba(2,5,7,.45),0 0 0 1px rgba(255,255,255,.25) inset;pointer-events:none}' +
+    '.card .free-flag::before{content:"✓";font-size:11px}' +
+    '.card .actions a.download.is-free-btn{background:#c6f55e;border-color:#c6f55e;color:#101a05;font-weight:900;' +
+      'box-shadow:0 4px 12px rgba(198,245,94,.25)}' +
+    '.card .actions a.download.is-free-btn:hover{background:#d3ff77;border-color:#d3ff77;color:#101a05}';
+
+  function injectFreeStyle() {
+    if (document.getElementById('qaw-free-style')) return;
+    var st = document.createElement('style');
+    st.id = 'qaw-free-style';
+    st.textContent = FREE_CSS;
+    document.head.appendChild(st);
+  }
+
   function el(tag, css, text) {
     var n = document.createElement(tag);
     if (css) n.style.cssText = css;
@@ -286,6 +332,9 @@
   function watch(order, zone) {
     var token = order.downloadToken || '';
     if (!token) return;
+    var base = (order.slug || 'qawalibak').replace(/[^a-z0-9-]/gi, '');
+    var nameSite = base + '-website.html';
+    var nameInfo = base + '-info.zip';
     var tries = 0;
     function paint(st) {
       zone.innerHTML = '';
@@ -294,13 +343,13 @@
         var go = el('button', 'width:100%;padding:14px;border:none;border-radius:12px;' +
           'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:15px;cursor:pointer',
           'تحميل الموقع (متبقي ' + st.downloadsLeft + ')');
-        go.onclick = function () { window.location.href = st.downloadUrl; };
+        go.onclick = function () { deliver(st.downloadUrl, nameSite); };
         zone.appendChild(go);
         if (st.infoUrl) {
           var inf = el('button', 'width:100%;margin-top:8px;padding:12px;border:1px solid #2b3a51;border-radius:12px;' +
             'background:#1b2534;color:#f4f7fb;font-weight:800;font-size:13.5px;cursor:pointer',
             'تحميل التعليمات والملف التعريفي (ZIP)');
-          inf.onclick = function () { window.location.href = st.infoUrl; };
+          inf.onclick = function () { deliver(st.infoUrl, nameInfo); };
           zone.appendChild(inf);
         }
         zone.appendChild(el('div', 'text-align:center;color:#9aa6bf;font-size:11.5px;margin-top:6px',
@@ -321,7 +370,7 @@
           paint(st);
           if (st && st.paid && st.downloadsLeft > 0 && !zone.getAttribute('data-autodl')) {
             zone.setAttribute('data-autodl', '1');
-            try { window.location.href = st.downloadUrl; } catch (e) {}
+            try { deliver(st.downloadUrl, nameSite); } catch (e) {}
           }
           if (!(st && st.paid) && tries < 200) setTimeout(tick, 4000);
         })
@@ -352,6 +401,22 @@
   }
 
   // ---------------- buttons on cards ----------------
+  // A free template gives two files from one press: the site file opens in the
+  // browser (it is a real page, no unzip) and the zip lands in the downloads.
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[download]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    if (!/-website\.zip($|[?#])/i.test(href)) return;
+    var slug = (href.match(/([^\/]+?)-website\.zip/i) || [])[1] || '';
+    if (!slug || (window.__qawFree || []).indexOf(slug) === -1) return;
+    ev.preventDefault();
+    var zipUrl = absolute(href);
+    var siteUrl = absolute(slug + '-website.html');
+    if (IN_APP) deliver(zipUrl, slug + '-website.zip', siteUrl);
+    else { try { window.open(siteUrl, '_blank', 'noopener'); } catch (e) {} window.location.href = zipUrl; }
+  }, true);
+
   function addButtons() {
     if (!priced) return;
     var cards = document.querySelectorAll('.card');
@@ -368,10 +433,21 @@
       if (price === 0) {
         // Free template: the card's own download link stays open, nothing to pay.
         if (btn && btn !== dl) btn.remove();
+        injectFreeStyle();
+        if (!card.classList.contains('is-free')) card.classList.add('is-free');
+        var flag = card.querySelector('.free-flag');
+        if (!flag) {
+          flag = el('span', '', 'مجاني');
+          flag.className = 'free-flag';
+          var shot = card.querySelector('.shot');
+          (shot || card.querySelector('.card-meta') || card).appendChild(flag);
+        }
         if (dl) {
           if (dl.hasAttribute('data-price')) dl.removeAttribute('data-price');
-          if (dl.style.color !== 'rgb(198, 245, 94)') dl.style.color = '#c6f55e';
-          if (dl.textContent.trim() !== 'مجاني · تحميل ↓') dl.textContent = 'مجاني · تحميل ↓';
+          dl.classList.add('is-free-btn');
+          dl.removeAttribute('style');
+          if (dl.textContent.trim() !== 'تحميل ↓') dl.textContent = 'تحميل ↓';
+          if (dl.getAttribute('aria-label') !== 'تحميل القالب المجاني') dl.setAttribute('aria-label', 'تحميل القالب المجاني');
           if (dl.onclick) dl.onclick = null;
         }
         continue;
