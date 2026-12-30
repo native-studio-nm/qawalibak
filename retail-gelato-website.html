@@ -72,11 +72,12 @@ window.SITE_CONFIG = {
   /* الأيقونات: ضع رقم واتساب بصيغة دولية بلا + ولا مسافات، مثال: 966512345678
      وأي خانة تتركها فارغة تظهر «قريباً» ولا تعمل. */
   contact: {
-    whatsapp: '',            // 966512345678
-    email: '',               // name@example.com
-    facebook: '',            // https://facebook.com/yourpage
-    phone: ''                // 966512345678
+    whatsapp: '[اكتب رقم واتسابك هنا]',     // مثال: 966512345678  (بلا + ولا مسافات)
+    email: '[اكتب بريدك هنا]',              // مثال: name@example.com
+    facebook: '[اكتب رابط صفحتك هنا]',      // مثال: https://facebook.com/yourpage
+    phone: '[اكتب رقم هاتفك هنا]'           // مثال: 966512345678
   },
+  // ↑ استبدل كل ما بين القوسين [ ] ببياناتك. أي خانة تبقى بين قوسين تظهر في الموقع «قريباً» ولا تعمل.
 
   /* مصدر المحتوى:
      'local'    = الملف assets/content.js (يعمل بلا إنترنت)
@@ -287,6 +288,8 @@ window.SITE_CONTENT = {
     host.innerHTML = '';
     Object.keys(ICONS).forEach(function (key) {
       var value = (c[key] || '').trim();
+      // anything still between [ ] is a placeholder the buyer has not filled yet
+      if (/^\[.*\]$/.test(value)) value = '';
       var node;
       if (value) {
         node = document.createElement('a');
