@@ -184,7 +184,7 @@
     s.appendChild(el('div', 'text-align:center;font-size:34px;margin:8px 0 2px', '⏳'));
     s.appendChild(el('div', 'text-align:center;font-weight:900;font-size:16px;color:#c6f55e', 'بانتظار تأكيد الدفع'));
     s.appendChild(el('div', 'text-align:center;color:#9aa6bf;font-size:12.5px;margin:6px 0 2px',
-      'نتحقق تلقائياً من الشبكة. لا تحتاج إرسال أي رقم — القالب يُفتح هنا بنفسه بعد التأكيد.'));
+      'تأكيد الدفع يدوي من إدارة المتجر. لا تحتاج إرسال أي رقم — بعد التأكيد يظهر زر التحميل هنا، وتجده أيضاً في «طلباتي».'));
     var zone = el('div', 'margin-top:14px');
     s.appendChild(zone);
     var b = el('button', 'width:100%;margin-top:10px;padding:13px;border:1px solid #2b3a51;border-radius:12px;' +
@@ -230,7 +230,7 @@
           'استُخدمت مرات التحميل المسموحة لهذا الشراء (2).'));
       } else {
         zone.appendChild(el('div', 'text-align:center;color:#9aa6bf;font-size:12.5px',
-          'بانتظار تأكيد الدفع على الشبكة… سيُفتح التحميل تلقائياً هنا.'));
+          'بانتظار تأكيد الدفع… سيظهر زر التحميل هنا بعد التأكيد.'));
       }
     }
     function tick() {

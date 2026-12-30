@@ -245,3 +245,108 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
   else attach();
 })();
+
+/* ---- «طلباتي»: the buyer's own shelf. After the owner confirms a payment in the
+   dashboard, the file appears here and can be downloaded from any device. ---- */
+(function () {
+  var API = 'https://kro-ai.lm8091930.workers.dev/qaw';
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem('qaw_session') || 'null'); } catch (e) { session = null; }
+  if (!session || !session.token) return;
+
+  var wrap = null, list = null;
+
+  function el(tag, css, text) {
+    var n = document.createElement(tag);
+    if (css) n.style.cssText = css;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function build() {
+    if (wrap) return wrap;
+    wrap = el('div', 'position:fixed;inset:0;z-index:10001;display:none;align-items:flex-end;background:rgba(4,7,12,.7);backdrop-filter:blur(3px)');
+    var sheet = el('div', 'width:100%;max-height:86vh;display:flex;flex-direction:column;background:#0f1723;' +
+      'border-top:1px solid #26344a;border-radius:18px 18px 0 0;color:#f4f7fb;font:14px/1.6 system-ui,Arial,sans-serif');
+    var head = el('div', 'display:flex;align-items:center;gap:10px;padding:14px 16px 8px;border-bottom:1px solid #1c2738');
+    head.appendChild(el('div', 'flex:1;font-weight:900;font-size:16px', 'طلباتي'));
+    var x = el('button', 'background:#1b2534;border:1px solid #2b3a51;color:#f4f7fb;border-radius:10px;width:32px;height:32px;font-size:15px;cursor:pointer', '×');
+    x.onclick = function () { wrap.style.display = 'none'; };
+    head.appendChild(x);
+    list = el('div', 'flex:1;overflow:auto;padding:10px 14px 18px');
+    sheet.appendChild(head);
+    sheet.appendChild(list);
+    wrap.appendChild(sheet);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) wrap.style.display = 'none'; });
+    document.body.appendChild(wrap);
+    return wrap;
+  }
+
+  function statusText(o) {
+    if (o.paid) return 'مدفوع ✓';
+    if (o.status === 'review') return 'بانتظار تأكيد الدفع';
+    if (o.status === 'canceled') return 'ملغى';
+    return 'بانتظار التحويل';
+  }
+
+  function paint(orders) {
+    list.innerHTML = '';
+    if (!orders.length) {
+      list.appendChild(el('div', 'color:#9aa6bf;font-size:12.5px;padding:8px 2px',
+        'لا طلبات بعد. أي قالب تشتريه يظهر هنا مع رابط تحميله.'));
+      return;
+    }
+    orders.forEach(function (o) {
+      var row = el('div', 'background:#131d2a;border:1px solid #223046;border-radius:12px;padding:11px;margin-bottom:9px');
+      row.appendChild(el('div', 'font-weight:800;font-size:13.5px', o.title || 'قالب'));
+      row.appendChild(el('div', 'color:#9aa6bf;font-size:11.5px;direction:ltr;text-align:left', o.id + ' · ' + (o.amount || 0) + '$'));
+      var st = el('div', 'font-size:11.5px;margin-top:3px;color:' + (o.paid ? '#c6f55e' : '#ffb86b'), statusText(o));
+      row.appendChild(st);
+      if (o.paid && o.downloadUrl) {
+        var b = el('button', 'width:100%;margin-top:8px;padding:11px;border:none;border-radius:10px;' +
+          'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:13px;cursor:pointer',
+          'تحميل القالب (متبقي ' + o.downloadsLeft + ')');
+        b.onclick = function () { window.location.href = o.downloadUrl; };
+        row.appendChild(b);
+      } else if (o.paid) {
+        row.appendChild(el('div', 'color:#ffb86b;font-size:11.5px;margin-top:6px', 'استُخدمت مرات التحميل المسموحة.'));
+      } else {
+        row.appendChild(el('div', 'color:#9aa6bf;font-size:11.5px;margin-top:6px',
+          'بعد تأكيد الدفع من المتجر يظهر زر التحميل هنا تلقائياً.'));
+      }
+      list.appendChild(row);
+    });
+  }
+
+  function open() {
+    build();
+    wrap.style.display = 'flex';
+    list.innerHTML = '<div style="color:#9aa6bf;font-size:12.5px;padding:8px 2px">جارٍ التحميل…</div>';
+    fetch(API + '/myorders', { headers: { Authorization: 'Bearer ' + session.token } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { paint((j && j.orders) || []); })
+      .catch(function () { list.innerHTML = '<div style="color:#ff9a9a;font-size:12.5px">لا اتصال بالخادم</div>'; });
+  }
+
+  function attach() {
+    if (/login\.html$/.test(location.pathname)) return;
+    var tries = 0;
+    (function place() {
+      var anchor = document.getElementById('qaw-account-row');
+      if (!anchor) { if (++tries < 40) return setTimeout(place, 150); return; }
+      if (document.getElementById('qaw-orders-btn')) return;
+      var row = el('div', 'display:flex;gap:8px;align-items:center;margin-top:2px');
+      var b = el('button', '', 'طلباتي');
+      b.id = 'qaw-orders-btn';
+      b.type = 'button';
+      b.style.cssText = 'display:inline-flex;align-items:center;background:#181e2c;border:1px solid #303a4e;' +
+        'color:#f4f7fb;border-radius:999px;padding:6px 12px;font:700 11.5px/1 system-ui,Arial,sans-serif;cursor:pointer';
+      b.onclick = function (ev) { ev.preventDefault(); open(); };
+      row.appendChild(b);
+      anchor.appendChild(row);
+    })();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+  else attach();
+})();
