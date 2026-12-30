@@ -9,6 +9,7 @@
   var priced = false;
   var session = null;
   try { session = JSON.parse(localStorage.getItem('qaw_session') || 'null'); } catch (e) { session = null; }
+  window.__qawToken = (session && session.token) || '';
 
   function el(tag, css, text) {
     var n = document.createElement(tag);

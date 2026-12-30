@@ -128,6 +128,15 @@ function openPreview(i,b){if(dialog.open||!data[i])return;opener=b;const d=data[
   view(matchMedia('(max-width: 575px)').matches);
   stage.hidden=false;
   const img=$('#preview-img'), mark=$('#preview-mark'), links=document.querySelector('.preview-links');
+  if(!isFree && window.QAW_RICH_PREVIEW && window.__qawToken){
+    if(links) links.style.display='none';
+    if(img){ img.hidden=true; img.removeAttribute('src'); }
+    if(mark) mark.hidden=true;
+    f.hidden=false; f.removeAttribute('srcdoc');
+    f.src='https://kro-ai.lm8091930.workers.dev/qaw/preview?slug='+encodeURIComponent(d.slug)+'&t='+encodeURIComponent(window.__qawToken);
+    dialog.showModal();setPreviewURL(d);$('#close').focus();
+    return;
+  }
   if(!isFree && !window.QAW_RICH_PREVIEW){
     // A paid template previews as a still image on the site: its page source never ships to the browser.
     if(links) links.style.display='none';
