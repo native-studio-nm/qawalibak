@@ -4,7 +4,7 @@
    the owner confirms each order in the developer dashboard. */
 (function () {
   var API = 'https://kro-ai.lm8091930.workers.dev/qaw';
-  var cfg = { ready: false, network: 'TRC20 (TRON)', priceUsd: 10 };
+  var cfg = { ready: false, network: 'TRC20 (TRON)', priceUsd: 10, bcp: false };
   var priceMap = { free: [], prices: {} };
   var priced = false;
   var session = null;
@@ -127,6 +127,9 @@
       return o;
     }
     var first = option('auto', 'دفع تلقائي — تأكيد فوري', 'يُفتح التحميل مباشرة بعد وصول التحويل');
+    if (cfg.bcp) {
+      option('bcp', 'دفع USDT — شبكة BNB (BEP-20)', 'صفحة دفع آمنة تُفتح عند المزوّد، والتحميل يُفتح تلقائياً بعد التحويل');
+    }
     option('manual', 'دفع يدوي — تأكيد من الإدارة', 'ترسل التحويل، وتؤكده الإدارة، ثم يظهر زر التحميل');
     first.style.borderColor = '#c6f55e';
     first.style.background = '#17220f';
@@ -147,7 +150,7 @@
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         templateId: cardId(card), slug: cardSlug(card) || card.getAttribute('data-slug') || '', title: title,
-        mode: mode === 'manual' ? 'manual' : 'auto',
+        mode: mode === 'manual' ? 'manual' : (mode === 'bcp' ? 'bcp' : 'auto'),
         email: session && session.email ? session.email : '',
         name: session && session.name ? session.name : ''
       })
@@ -163,7 +166,43 @@
       .catch(function () { loading.textContent = 'لا اتصال بالخادم'; loading.style.color = '#ff9a9a'; });
   }
 
+  // openbcp orders are paid on the provider's own hosted page. The webhook is what
+  // unlocks the file, so the buyer can close the app and still get it by email and
+  // in «طلباتي» — the poller keeps running in case they come back here.
+  function renderHosted(order) {
+    var s = sheetHTML();
+    s.appendChild(steps(2));
+    s.appendChild(el('div', 'font-size:12px;color:#9aa6bf', 'رقم الطلب: ' + order.id));
+    s.appendChild(el('div', 'font-size:30px;font-weight:900;color:#c6f55e;margin:6px 0;direction:ltr;text-align:left',
+      fmt(order.payAmount || order.amount) + ' USDT'));
+    s.appendChild(el('div', 'font-size:12px;color:#9aa6bf;margin-bottom:12px',
+      'شبكة BNB (BEP-20) — صفحة الدفع عند المزوّد تعرض العنوان ورمز QR والعدّاد.'));
+    var open = el('button', 'width:100%;padding:14px;border:none;border-radius:12px;' +
+      'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:15px;cursor:pointer', 'افتح صفحة الدفع');
+    open.onclick = function () {
+      var url = order.paymentUrl;
+      try { var w = window.open(url, '_blank'); if (!w) window.location.href = url; }
+      catch (e) { window.location.href = url; }
+      open.textContent = 'فتحنا الصفحة — بعد التحويل يرجع زر التحميل هنا';
+    };
+    s.appendChild(open);
+    s.appendChild(el('div', 'font-size:11.5px;color:#9aa6bf;margin-top:8px;line-height:1.7',
+      'إذا انسدّت الصفحة: انسخ هذا الرابط وافتحه في المتصفح.'));
+    var link = el('div', 'direction:ltr;text-align:left;word-break:break-all;background:#131d2a;border:1px solid #2b3a51;' +
+      'border-radius:12px;padding:10px;font-size:11px;color:#c6f55e;user-select:text;-webkit-user-select:text;margin-top:4px',
+      order.paymentUrl);
+    s.appendChild(link);
+    var zone = el('div', 'margin-top:14px');
+    s.appendChild(zone);
+    var b = el('button', 'width:100%;margin-top:10px;padding:13px;border:1px solid #2b3a51;border-radius:12px;' +
+      'background:#1b2534;color:#f4f7fb;font-weight:700;cursor:pointer', 'إغلاق');
+    b.onclick = close;
+    s.appendChild(b);
+    watch(order, zone);
+  }
+
   function renderTransfer(order) {
+    if (order.paymentUrl) { renderHosted(order); return; }
     var s = sheetHTML();
     s.appendChild(steps(2));
     s.appendChild(el('div', 'font-size:12px;color:#9aa6bf', 'رقم الطلب: ' + order.id));
@@ -385,7 +424,7 @@
       fetch(API + '/prices').then(function (r) { return r.json(); }).catch(function () { return {}; })
     ]).then(function (res) {
       var j = res[0] || {}, k = res[1] || {};
-      cfg = { ready: !!j.ready, network: j.network || cfg.network, priceUsd: Number(j.priceUsd) || cfg.priceUsd };
+      cfg = { ready: !!j.ready, network: j.network || cfg.network, priceUsd: Number(j.priceUsd) || cfg.priceUsd, bcp: !!j.bcp };
       priceMap = { free: Array.isArray(k.free) ? k.free : [], prices: k.prices || {} };
       priced = true;
       addButtons();
