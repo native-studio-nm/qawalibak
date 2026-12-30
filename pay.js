@@ -6,6 +6,7 @@
   var API = 'https://kro-ai.lm8091930.workers.dev/qaw';
   var cfg = { ready: false, network: 'TRC20 (TRON)', priceUsd: 10 };
   var priceMap = { free: [], prices: {} };
+  var priced = false;
   var session = null;
   try { session = JSON.parse(localStorage.getItem('qaw_session') || 'null'); } catch (e) { session = null; }
 
@@ -169,48 +170,26 @@
     s.appendChild(copy);
 
     var next = el('button', 'width:100%;margin-top:14px;padding:14px;border:none;border-radius:12px;' +
-      'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:15px;cursor:pointer', 'أرسلت التحويل — أدخل رقم العملية');
-    next.onclick = function () { step3(order); };
+      'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:15px;cursor:pointer', 'أتممت التحويل — تحقق الآن');
+    next.onclick = function () { waiting(order); };
     s.appendChild(next);
   }
 
-  function step3(order) {
+  // Verification is automatic: the gateway's own callback marks the order paid and
+  // the download unlocks here. The buyer never types a transaction id.
+  function waiting(order) {
     var s = sheetHTML();
-    s.appendChild(steps(3));
-    s.appendChild(el('div', 'font-size:13px;color:#9aa6bf;margin-bottom:8px',
-      'الصق رقم عملية التحويل (TxID) من محفظتك — يظهر في تفاصيل التحويل بعد الإرسال.'));
-    var input = el('input', 'width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #2b3a51;' +
-      'background:#131d2a;color:#f4f7fb;font-size:13px;direction:ltr;text-align:left');
-    input.id = 'qaw-tx';
-    input.placeholder = 'TxID';
-    s.appendChild(input);
-    var err = el('div', 'color:#ff9a9a;font-size:12px;min-height:18px;margin-top:6px');
-    s.appendChild(err);
-    var send = el('button', 'width:100%;padding:14px;border:none;border-radius:12px;' +
-      'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:15px;cursor:pointer', 'إرسال الإثبات');
-    send.onclick = function () {
-      var tx = input.value.trim();
-      if (tx.length < 8) { err.textContent = 'رقم العملية قصير جداً — انسخه كاملاً'; return; }
-      send.disabled = true;
-      send.textContent = 'جارٍ الإرسال…';
-      fetch(API + '/order/proof', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: order.id, txHash: tx })
-      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) {
-          if (!res.ok) {
-            send.disabled = false; send.textContent = 'إرسال الإثبات';
-            err.textContent = res.j.error || 'تعذّر الإرسال';
-            return;
-          }
-          done(order, tx);
-        })
-        .catch(function () {
-          send.disabled = false; send.textContent = 'إرسال الإثبات';
-          err.textContent = 'لا اتصال بالخادم';
-        });
-    };
-    s.appendChild(send);
+    s.appendChild(el('div', 'text-align:center;font-size:34px;margin:8px 0 2px', '⏳'));
+    s.appendChild(el('div', 'text-align:center;font-weight:900;font-size:16px;color:#c6f55e', 'بانتظار تأكيد الدفع'));
+    s.appendChild(el('div', 'text-align:center;color:#9aa6bf;font-size:12.5px;margin:6px 0 2px',
+      'نتحقق تلقائياً من الشبكة. لا تحتاج إرسال أي رقم — القالب يُفتح هنا بنفسه بعد التأكيد.'));
+    var zone = el('div', 'margin-top:14px');
+    s.appendChild(zone);
+    var b = el('button', 'width:100%;margin-top:10px;padding:13px;border:1px solid #2b3a51;border-radius:12px;' +
+      'background:#1b2534;color:#f4f7fb;font-weight:700;cursor:pointer', 'إغلاق');
+    b.onclick = close;
+    s.appendChild(b);
+    watch(order, zone);
   }
 
   function done(order, tx) {
@@ -292,27 +271,54 @@
 
   // ---------------- buttons on cards ----------------
   function addButtons() {
+    if (!priced) return;
     var cards = document.querySelectorAll('.card');
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       var actions = card.querySelector('.actions');
-      if (!actions || actions.querySelector('.pay-usdt')) continue;
+      if (!actions) continue;
       var price = priceOf(card);
-      var label = price === 0 ? 'مجاني ✓' : (cfg.ready ? 'ادفع ' + price + ' USDT' : price + ' USDT · قريباً');
-      var b = el('button', '', label);
-      b.type = 'button';
-      b.className = 'secondary pay-usdt';
-      b.setAttribute('data-price', String(price));
-      b.style.cssText = 'cursor:pointer;font-weight:700;';
-      if (price === 0) b.style.cssText += 'color:#c6f55e;';
-      else if (!cfg.ready) b.style.opacity = '.55';
-      b.onclick = function (ev) {
+      var dl = actions.querySelector('a.download');
+      var btn = actions.querySelector('.pay-usdt');
+
+      if (price === 0) {
+        // Free template: the card's own download link stays open, nothing to pay.
+        if (btn && btn !== dl) btn.remove();
+        if (dl) {
+          dl.removeAttribute('data-price');
+          dl.style.color = '#c6f55e';
+          dl.textContent = 'تحميل ↓';
+          dl.onclick = null;
+        }
+        continue;
+      }
+
+      // Paid template: one button only, and it is the download button — pressing it
+      // starts the payment. The open zip link is removed so nobody downloads free.
+      if (dl) {
+        if (!btn) {
+          dl.classList.add('pay-usdt');
+          dl.removeAttribute('download');
+          dl.setAttribute('href', '#');
+          btn = dl;
+        } else if (btn !== dl) {
+          dl.parentNode.removeChild(dl);
+        }
+      }
+      if (!btn) {
+        btn = el('button', '');
+        btn.type = 'button';
+        btn.className = 'secondary pay-usdt';
+        actions.appendChild(btn);
+      }
+      btn.setAttribute('data-price', String(price));
+      btn.textContent = cfg.ready ? ('تحميل — ' + price + ' USDT') : (price + ' USDT · قريباً');
+      btn.style.cssText = 'cursor:pointer;font-weight:700;' + (cfg.ready ? '' : 'opacity:.55;');
+      btn.onclick = function (ev) {
         ev.preventDefault();
-        if (price === 0) { freeNotice(); return; }
-        if (!cfg.ready) { notReady(price); return; }
-        step1(ev.currentTarget.closest('.card'), price);
+        if (!cfg.ready) { notReady(Number(ev.currentTarget.getAttribute('data-price')) || cfg.priceUsd); return; }
+        step1(ev.currentTarget.closest('.card'), Number(ev.currentTarget.getAttribute('data-price')) || cfg.priceUsd);
       };
-      actions.appendChild(b);
     }
   }
 
@@ -323,7 +329,7 @@
       if (!btn) continue;
       var price = priceOf(cards[i]);
       btn.setAttribute('data-price', String(price));
-      btn.textContent = price === 0 ? 'مجاني ✓' : (cfg.ready ? 'ادفع ' + price + ' USDT' : price + ' USDT · قريباً');
+      btn.textContent = price === 0 ? 'تحميل ↓' : (cfg.ready ? ('تحميل — ' + price + ' USDT') : (price + ' USDT · قريباً'));
       btn.style.opacity = (price === 0 || cfg.ready) ? '1' : '.55';
       btn.style.color = price === 0 ? '#c6f55e' : '';
     }
@@ -340,6 +346,8 @@
       var j = res[0] || {}, k = res[1] || {};
       cfg = { ready: !!j.ready, network: j.network || cfg.network, priceUsd: Number(j.priceUsd) || cfg.priceUsd };
       priceMap = { free: Array.isArray(k.free) ? k.free : [], prices: k.prices || {} };
+      priced = true;
+      addButtons();
       refreshLabels();
     }).catch(function () {});
   }
