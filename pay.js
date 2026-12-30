@@ -102,12 +102,14 @@
     var amount = typeof price === 'number' ? price : priceOf(card);
     s.appendChild(el('div', 'font-size:34px;font-weight:900;color:#c6f55e;margin:8px 0 2px;direction:ltr;text-align:left',
       fmt(amount) + ' USDT'));
-    s.appendChild(el('div', 'font-size:12px;color:#9aa6bf', 'شبكة ' + cfg.network + ' — 1 USDT = 1 دولار'));
+    s.appendChild(el('div', 'font-size:12px;color:#9aa6bf', 'الدفع بعملة USDT — 1 USDT = 1 دولار'));
 
     // The buyer picks how the payment is confirmed: instantly by the gateway, or by
     // the store's own review. Both end with the same download.
     s.appendChild(el('div', 'font-size:12.5px;color:#f4f7fb;font-weight:800;margin:14px 0 6px', 'طريقة الدفع'));
-    var mode = 'auto';
+    // Two rails only, and USDT (openbcp) is the one selected first: the buyer either
+    // pays on the provider's hosted page or transfers and waits for the store.
+    var mode = cfg.bcp ? 'bcp' : 'manual';
     var opts = el('div', 'display:flex;flex-direction:column;gap:8px');
     function option(value, title, sub) {
       var o = el('div', 'border:1px solid #2b3a51;border-radius:12px;padding:11px 12px;cursor:pointer;background:#131d2a');
@@ -126,11 +128,12 @@
       opts.appendChild(o);
       return o;
     }
-    var first = option('auto', 'دفع تلقائي — تأكيد فوري', 'يُفتح التحميل مباشرة بعد وصول التحويل');
+    var first = null;
     if (cfg.bcp) {
-      option('bcp', 'دفع USDT — شبكة BNB (BEP-20)', 'صفحة دفع آمنة تُفتح عند المزوّد، والتحميل يُفتح تلقائياً بعد التحويل');
+      first = option('bcp', 'دفع USDT', 'صفحة دفع آمنة — يُفتح التحميل تلقائياً بعد التحويل');
     }
-    option('manual', 'دفع يدوي — تأكيد من الإدارة', 'ترسل التحويل، وتؤكده الإدارة، ثم يظهر زر التحميل');
+    var manual = option('manual', 'دفع يدوي', 'ترسل التحويل، وتؤكده الإدارة، ثم يظهر زر التحميل');
+    first = first || manual;
     first.style.borderColor = '#c6f55e';
     first.style.background = '#17220f';
     s.appendChild(opts);
