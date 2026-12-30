@@ -39,7 +39,9 @@
   }
 
   function priceOf(card) {
-    var slug = cardSlug(card);
+    // The slug is remembered before the paywall rewrites the download link, so a
+    // paid card keeps its own tier price instead of falling back to the default.
+    var slug = card.getAttribute('data-slug') || cardSlug(card);
     if (slug && priceMap.free.indexOf(slug) !== -1) return 0;
     if (slug && typeof priceMap.prices[slug] === 'number') return priceMap.prices[slug];
     return cfg.priceUsd;
@@ -81,7 +83,7 @@
   var STEPS = 'display:flex;gap:6px;margin:10px 0 14px';
   function steps(n) {
     var w = el('div', STEPS);
-    ['المبلغ', 'التحويل', 'الإثبات'].forEach(function (label, i) {
+    ['المبلغ', 'التحويل', 'التأكيد'].forEach(function (label, i) {
       var b = el('div', 'flex:1;text-align:center;font-size:11px;padding:5px 0;border-radius:8px;' +
         (i + 1 <= n ? 'background:rgba(198,245,94,.15);color:#c6f55e;font-weight:800' : 'background:#131d2a;color:#7f8ca1'),
         label);
@@ -277,6 +279,8 @@
       var card = cards[i];
       var actions = card.querySelector('.actions');
       if (!actions) continue;
+      var slugNow = card.getAttribute('data-slug') || cardSlug(card);
+      if (slugNow && card.getAttribute('data-slug') !== slugNow) card.setAttribute('data-slug', slugNow);
       var price = priceOf(card);
       var dl = actions.querySelector('a.download');
       var btn = actions.querySelector('.pay-usdt');
@@ -285,10 +289,10 @@
         // Free template: the card's own download link stays open, nothing to pay.
         if (btn && btn !== dl) btn.remove();
         if (dl) {
-          dl.removeAttribute('data-price');
-          dl.style.color = '#c6f55e';
-          dl.textContent = 'تحميل ↓';
-          dl.onclick = null;
+          if (dl.hasAttribute('data-price')) dl.removeAttribute('data-price');
+          if (dl.style.color !== 'rgb(198, 245, 94)') dl.style.color = '#c6f55e';
+          if (dl.textContent.trim() !== 'تحميل ↓') dl.textContent = 'تحميل ↓';
+          if (dl.onclick) dl.onclick = null;
         }
         continue;
       }
@@ -311,9 +315,16 @@
         btn.className = 'secondary pay-usdt';
         actions.appendChild(btn);
       }
-      btn.setAttribute('data-price', String(price));
-      btn.textContent = cfg.ready ? ('تحميل — ' + price + ' USDT') : (price + ' USDT · قريباً');
-      btn.style.cssText = 'cursor:pointer;font-weight:700;' + (cfg.ready ? '' : 'opacity:.55;');
+      // Write only when something actually changes: every write here fires the
+      // page's mutation observer, and rewriting identical text on each pass made
+      // the catalogue loop on itself (the slowdown the owner saw).
+      var label = cfg.ready ? ('تحميل — ' + price + ' USDT') : (price + ' USDT · قريباً');
+      if (btn.getAttribute('data-price') !== String(price)) btn.setAttribute('data-price', String(price));
+      if (btn.textContent !== label) btn.textContent = label;
+      if (btn.getAttribute('data-styled') !== '1') {
+        btn.style.cssText = 'cursor:pointer;font-weight:700;' + (cfg.ready ? '' : 'opacity:.55;');
+        btn.setAttribute('data-styled', '1');
+      }
       btn.onclick = function (ev) {
         ev.preventDefault();
         if (!cfg.ready) { notReady(Number(ev.currentTarget.getAttribute('data-price')) || cfg.priceUsd); return; }
