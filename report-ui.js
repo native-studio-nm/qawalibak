@@ -305,9 +305,16 @@
       if (o.paid && o.downloadUrl) {
         var b = el('button', 'width:100%;margin-top:8px;padding:11px;border:none;border-radius:10px;' +
           'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:13px;cursor:pointer',
-          'تحميل القالب (متبقي ' + o.downloadsLeft + ')');
+          'تحميل الموقع (متبقي ' + o.downloadsLeft + ')');
         b.onclick = function () { window.location.href = o.downloadUrl; };
         row.appendChild(b);
+        if (o.infoUrl) {
+          var i2 = el('button', 'width:100%;margin-top:7px;padding:10px;border:1px solid #2b3a51;border-radius:10px;' +
+            'background:#1b2534;color:#f4f7fb;font-weight:800;font-size:12.5px;cursor:pointer',
+            'تحميل التعليمات (ZIP)');
+          i2.onclick = function () { window.location.href = o.infoUrl; };
+          row.appendChild(i2);
+        }
       } else if (o.paid) {
         row.appendChild(el('div', 'color:#ffb86b;font-size:11.5px;margin-top:6px', 'استُخدمت مرات التحميل المسموحة.'));
       } else {

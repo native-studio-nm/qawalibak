@@ -130,9 +130,9 @@
     }
     var first = null;
     if (cfg.bcp) {
-      first = option('bcp', 'دفع USDT', 'صفحة دفع آمنة — يُفتح التحميل تلقائياً بعد التحويل');
+      first = option('bcp', 'دفع USDT — شبكة BNB (BEP-20)', 'صفحة دفع آمنة — يُفتح التحميل تلقائياً بعد التحويل');
     }
-    var manual = option('manual', 'دفع يدوي', 'ترسل التحويل، وتؤكده الإدارة، ثم يظهر زر التحميل');
+    var manual = option('manual', 'دفع يدوي — شبكة TRC20', 'ترسل التحويل، وتؤكده الإدارة، ثم يظهر زر التحميل');
     first = first || manual;
     first.style.borderColor = '#c6f55e';
     first.style.background = '#17220f';
@@ -292,11 +292,18 @@
       if (st.paid && st.downloadsLeft > 0) {
         var go = el('button', 'width:100%;padding:14px;border:none;border-radius:12px;' +
           'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:15px;cursor:pointer',
-          'حمّل القالب الآن (متبقي ' + st.downloadsLeft + ')');
+          'تحميل الموقع (متبقي ' + st.downloadsLeft + ')');
         go.onclick = function () { window.location.href = st.downloadUrl; };
         zone.appendChild(go);
+        if (st.infoUrl) {
+          var inf = el('button', 'width:100%;margin-top:8px;padding:12px;border:1px solid #2b3a51;border-radius:12px;' +
+            'background:#1b2534;color:#f4f7fb;font-weight:800;font-size:13.5px;cursor:pointer',
+            'تحميل التعليمات والملف التعريفي (ZIP)');
+          inf.onclick = function () { window.location.href = st.infoUrl; };
+          zone.appendChild(inf);
+        }
         zone.appendChild(el('div', 'text-align:center;color:#9aa6bf;font-size:11.5px;margin-top:6px',
-          'مسموح تحميلان لهذا الشراء — بعدها يتوقف الرابط.'));
+          'لكل ملف تحميلان — الموقع ملف واحد يفتح مباشرة، والتعليمات ملف ZIP.'));
       } else if (st.paid) {
         zone.appendChild(el('div', 'text-align:center;color:#ffb86b;font-size:12.5px',
           'استُخدمت مرات التحميل المسموحة لهذا الشراء (2).'));
@@ -363,7 +370,7 @@
         if (dl) {
           if (dl.hasAttribute('data-price')) dl.removeAttribute('data-price');
           if (dl.style.color !== 'rgb(198, 245, 94)') dl.style.color = '#c6f55e';
-          if (dl.textContent.trim() !== 'تحميل ↓') dl.textContent = 'تحميل ↓';
+          if (dl.textContent.trim() !== 'مجاني · تحميل ↓') dl.textContent = 'مجاني · تحميل ↓';
           if (dl.onclick) dl.onclick = null;
         }
         continue;

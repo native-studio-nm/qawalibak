@@ -30,6 +30,16 @@
   .chip{border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:11.5px}
   .who{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px}
   .avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+  .terms{max-height:52vh;overflow:auto;margin:2px 0 4px;padding-inline-end:6px}
+  .terms h2{font-size:13.5px;margin:16px 0 6px;color:var(--accent);font-weight:800}
+  .terms h2:first-child{margin-top:0}
+  .terms p{margin:0 0 8px;font-size:12.8px;line-height:1.95;color:var(--text)}
+  .terms p.muted{color:var(--muted)}
+  .steps{margin:0;padding:0;list-style:none;counter-reset:s}
+  .steps li{counter-increment:s;position:relative;padding-inline-start:26px;margin-bottom:9px;font-size:12.8px;line-height:1.9;color:var(--text)}
+  .steps li:before{content:counter(s);position:absolute;inset-inline-start:0;top:2px;width:18px;height:18px;border-radius:50%;
+    background:rgba(198,245,94,.15);color:var(--accent);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .note{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 13px;font-size:12px;color:var(--muted);line-height:1.85;margin-top:12px}
 </style>
 </head>
 <body>
@@ -61,6 +71,42 @@
     </div>
   </section>
 
+
+  <!-- 2.5: terms + how it works, agreed before an account exists -->
+  <section id="terms" class="hidden">
+    <h1>قبل ما تبدأ</h1>
+    <p class="sub">اقرأها مرة واحدة — دقيقة واحدة، وبعدها كل شيء واضح.</p>
+    <div class="card">
+      <div class="terms">
+        <h2>ما هي قوالبك؟</h2>
+        <p>مكتبة قوالب مواقع عربية جاهزة. تشتري القالب مرة واحدة، تنزّله، وتستخدمه لمشروعك أو لمشروع عميل.</p>
+
+        <h2>المجاني والمدفوع</h2>
+        <p><b>المجاني:</b> مفتوح للتحميل مباشرة بلا دفع ولا انتظار.</p>
+        <p><b>المدفوع:</b> بعد التحويل وتأكيد الإدارة يُفتح لك رابط التحميل، ولكل ملف <b>تحميلان</b>.</p>
+
+        <h2>الذي يصلك</h2>
+        <p><b>ملف الموقع</b> (HTML) يفتح مباشرة في المتصفح بلا فك ضغط، و<b>ملف ZIP</b> فيه نفس الموقع مع التعليمات والمعلومات.</p>
+
+        <h2>كيف يعمل؟</h2>
+        <ol class="steps">
+          <li>اختر قالباً واضغط <b>«تحميل»</b>.</li>
+          <li>سجّل اسمك وبريدك.</li>
+          <li>اختر <b>«دفع USDT»</b> (شبكة BNB) أو <b>«دفع يدوي»</b> (شبكة TRC20).</li>
+          <li>بعد التأكيد يظهر زر التحميل — وتجده دائماً في <b>«طلباتي»</b>.</li>
+        </ol>
+
+        <h2>الدفع</h2>
+        <p>بعملة USDT على الشبكة المكتوبة في شاشة الدفع. لا نطلب بطاقة ولا بيانات بنكية.</p>
+
+        <h2>الاستخدام</h2>
+        <p>الاستخدام التجاري مسموح للقالب الذي اشتريته. إعادة بيع القالب كما هو غير مسموح. رابط التحميل خاص بطلبك — لا تشاركه.</p>
+      </div>
+      <div class="note">بالمتابعة أنت توافق على هذه الشروط وعلى استخدام الملفات في حدودها.</div>
+      <button class="btn" id="agreeTerms">موافق</button>
+      <button class="btn ghost" data-back="1">رجوع</button>
+    </div>
+  </section>
   <!-- 3: new account -->
   <section id="signup" class="hidden">
     <h1>إنشاء حساب</h1>
@@ -84,7 +130,7 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 (function () {
   var API = 'https://kro-ai.lm8091930.workers.dev/qaw';
   var KEY = 'qaw_session';
-  var sections = { start: byId('start'), login: byId('login'), signup: byId('signup') };
+  var sections = { start: byId('start'), login: byId('login'), terms: byId('terms'), signup: byId('signup') };
   function byId(id) { return document.getElementById(id); }
   function show(name) {
     Object.keys(sections).forEach(function (k) { sections[k].classList.toggle('hidden', k !== name); });
@@ -114,7 +160,8 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   }
 
   byId('goLogin').onclick = function () { show('login'); byId('lemail').focus(); };
-  byId('goSignup').onclick = function () { show('signup'); byId('sname').focus(); };
+  byId('goSignup').onclick = function () { show('terms'); };
+  byId('agreeTerms').onclick = function () { show('signup'); byId('sname').focus(); };
   Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (b) {
     b.onclick = function () { show('start'); };
   });
