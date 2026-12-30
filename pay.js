@@ -318,7 +318,7 @@
       // Write only when something actually changes: every write here fires the
       // page's mutation observer, and rewriting identical text on each pass made
       // the catalogue loop on itself (the slowdown the owner saw).
-      var label = cfg.ready ? ('تحميل — ' + price + ' USDT') : (price + ' USDT · قريباً');
+      var label = cfg.ready ? ('تحميل — ' + price + '$') : (price + '$ · قريباً');
       if (btn.getAttribute('data-price') !== String(price)) btn.setAttribute('data-price', String(price));
       if (btn.textContent !== label) btn.textContent = label;
       if (btn.getAttribute('data-styled') !== '1') {
@@ -340,7 +340,7 @@
       if (!btn) continue;
       var price = priceOf(cards[i]);
       btn.setAttribute('data-price', String(price));
-      btn.textContent = price === 0 ? 'تحميل ↓' : (cfg.ready ? ('تحميل — ' + price + ' USDT') : (price + ' USDT · قريباً'));
+      btn.textContent = price === 0 ? 'تحميل ↓' : (cfg.ready ? ('تحميل — ' + price + '$') : (price + '$ · قريباً'));
       btn.style.opacity = (price === 0 || cfg.ready) ? '1' : '.55';
       btn.style.color = price === 0 ? '#c6f55e' : '';
     }
