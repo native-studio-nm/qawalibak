@@ -342,18 +342,24 @@
       if (st.paid && st.downloadsLeft > 0) {
         var go = el('button', 'width:100%;padding:14px;border:none;border-radius:12px;' +
           'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:15px;cursor:pointer',
-          'تحميل الموقع (متبقي ' + st.downloadsLeft + ')');
-        go.onclick = function () { deliver(st.downloadUrl, nameSite); };
+          (IN_APP ? 'نزّل الموقع (متبقي ' : 'افتح الموقع الآن (متبقي ') + st.downloadsLeft + ')');
+        go.onclick = function () {
+          // In the app the file is saved; in a browser the template opens as a real
+          // page straight away, exactly like the free templates do.
+          if (IN_APP) { deliver(st.downloadUrl, nameSite); return; }
+          try { var w = window.open(st.downloadUrl + '&open=1', '_blank'); if (!w) window.location.href = st.downloadUrl; }
+          catch (e) { window.location.href = st.downloadUrl; }
+        };
         zone.appendChild(go);
         if (st.infoUrl) {
           var inf = el('button', 'width:100%;margin-top:8px;padding:12px;border:1px solid #2b3a51;border-radius:12px;' +
             'background:#1b2534;color:#f4f7fb;font-weight:800;font-size:13.5px;cursor:pointer',
-            'تحميل التعليمات والملف التعريفي (ZIP)');
+            'نزّل الحزمة: الموقع + التعليمات (ZIP)');
           inf.onclick = function () { deliver(st.infoUrl, nameInfo); };
           zone.appendChild(inf);
         }
         zone.appendChild(el('div', 'text-align:center;color:#9aa6bf;font-size:11.5px;margin-top:6px',
-          'لكل ملف تحميلان — الموقع ملف واحد يفتح مباشرة، والتعليمات ملف ZIP.'));
+          'لكل ملف تحميلان — الموقع يفتح مباشرة كأي موقع، والحزمة ZIP فيها الموقع والتعليمات.'));
       } else if (st.paid) {
         zone.appendChild(el('div', 'text-align:center;color:#ffb86b;font-size:12.5px',
           'استُخدمت مرات التحميل المسموحة لهذا الشراء (2).'));
