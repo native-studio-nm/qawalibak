@@ -436,6 +436,7 @@
       var j = res[0] || {}, k = res[1] || {};
       cfg = { ready: !!j.ready, network: j.network || cfg.network, priceUsd: Number(j.priceUsd) || cfg.priceUsd, bcp: !!j.bcp };
       priceMap = { free: Array.isArray(k.free) ? k.free : [], prices: k.prices || {} };
+      window.__qawFree = priceMap.free;
       priced = true;
       addButtons();
       refreshLabels();
