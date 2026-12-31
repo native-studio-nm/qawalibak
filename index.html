@@ -158,6 +158,7 @@ function openPreview(i,b){if(dialog.open||!data[i])return;opener=b;const d=data[
 for(const b of $$('[data-open]'))b.onclick=()=>openPreview(Number(b.dataset.open),b);
 desktop.onclick=()=>view(false);mobile.onclick=()=>view(true);$('#close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{f.removeAttribute('src');f.removeAttribute('srcdoc');setPreviewURL();opener?.focus()});
 const slug=new URLSearchParams(location.search).get('template');if(slug){const i=data.findIndex(d=>d.slug===slug);if(i>=0)openPreview(i,$(`.cta[data-open="${i}"]`));}
-</script><script src="auth-ui.js?v=44"></script><script src="qr.js?v=44"></script><script src="pay.js?v=44"></script>
+</script><script src="auth-ui.js?v=44"></script><script src="qr.js?v=44"></script><script src="pay.js?v=45"></script>
 <script src="report-ui.js?v=44"></script>
-<script src="ai-edit.js?v=3"></script></body></html>
+<script src="fflate.min.js?v=1"></script>
+<script src="ai-edit.js?v=4"></script></body></html>

@@ -344,6 +344,8 @@
           'background:#c6f55e;color:#0d1a06;font-weight:900;font-size:15px;cursor:pointer',
           (IN_APP ? 'نزّل الموقع (متبقي ' : 'افتح الموقع الآن (متبقي ') + st.downloadsLeft + ')');
         go.onclick = function () {
+          // If the buyer edited this template with the AI editor, hand over the edited pack.
+          if (window.__qawEditedPack && window.__qawEditedPack(order.slug || base, st.infoUrl, st.downloadUrl, nameSite)) return;
           // In the app the file is saved; in a browser the template opens as a real
           // page straight away, exactly like the free templates do.
           if (IN_APP) { deliver(st.downloadUrl, nameSite); return; }
@@ -376,7 +378,10 @@
           paint(st);
           if (st && st.paid && st.downloadsLeft > 0 && !zone.getAttribute('data-autodl')) {
             zone.setAttribute('data-autodl', '1');
-            try { deliver(st.downloadUrl, nameSite); } catch (e) {}
+            try {
+              if (window.__qawEditedPack && window.__qawEditedPack(order.slug || base, st.infoUrl, st.downloadUrl, nameSite)) return;
+              deliver(st.downloadUrl, nameSite);
+            } catch (e) {}
           }
           if (!(st && st.paid) && tries < 200) setTimeout(tick, 4000);
         })

@@ -256,6 +256,72 @@
     return wrap;
   }
 
+
+  /* ---------- تسليم الحزمة بعد الدفع مع التعديل ---------- */
+  // يستبدل كائن window.SITE_DATA داخل data.js ويحافظ على بقية الملف كما هو.
+  function replaceSiteData(src, data) {
+    var i = src.indexOf('window.SITE_DATA');
+    if (i < 0) return null;
+    var a = src.indexOf('{', i);
+    if (a < 0) return null;
+    var depth = 0, inStr = false, esc = false, end = -1;
+    for (var k = a; k < src.length; k++) {
+      var ch = src[k];
+      if (inStr) {
+        if (esc) { esc = false; continue; }
+        if (ch === '\\') { esc = true; continue; }
+        if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') { depth--; if (depth === 0) { end = k; break; } }
+    }
+    if (end < 0) return null;
+    return src.slice(0, a) + JSON.stringify(data, null, 2) + src.slice(end + 1);
+  }
+
+  function saveBlob(blob, name) {
+    var u = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = u; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 4000);
+  }
+
+  window.__qawEditedPack = function (slug, infoUrl, siteUrl, siteName) {
+    if (!slug || !window.fflate) return false;
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(storeKey(slug)) || 'null'); } catch (e) { raw = null; }
+    if (!raw || !raw.history || !raw.history.length) return false; // لا تعديل = التسليم العادي
+    var data = raw.data;
+    var url = infoUrl || siteUrl;
+    if (!url) return false;
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('تعذّر جلب الملف (' + r.status + ')');
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      var zip = window.fflate.unzipSync(new Uint8Array(buf));
+      var json = JSON.stringify(data, null, 2);
+      var touched = 0;
+      Object.keys(zip).forEach(function (name) {
+        if (!/data\.js$/i.test(name)) return;
+        var src = new TextDecoder('utf-8').decode(zip[name]);
+        var out = replaceSiteData(src, data);
+        if (out) { zip[name] = new TextEncoder().encode(out); touched++; }
+      });
+      if (!touched) throw new Error('ما وجدت ملف البيانات داخل الحزمة');
+      var out2 = window.fflate.zipSync(zip, { level: 6 });
+      saveBlob(new Blob([out2], { type: 'application/zip' }), slug + '-website-edited.zip');
+      clearSession(slug);
+      var n = document.querySelector('#ai-sheet .ai-note');
+      if (n) n.textContent = 'تم التحميل — نسختك المعدّلة نزلت، والقالب رجع لأصله.';
+    }).catch(function (e) {
+      var n2 = document.querySelector('#ai-sheet .ai-note');
+      if (n2) n2.textContent = 'تعذّر تجهيز النسخة المعدّلة: ' + (e && e.message ? e.message : 'خطأ');
+    });
+    return true; // منع التسليم العادي
+  };
+
   /* ---------- التركيب على البطاقات ---------- */
   function install() {
     if (!window.__qawFree || !window.__qawFree.length) return; // لا نركّب شيئاً قبل معرفة المجاني من المدفوع
