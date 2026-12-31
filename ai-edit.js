@@ -257,10 +257,12 @@
 
   /* ---------- التركيب على البطاقات ---------- */
   function install() {
+    if (!window.__qawFree || !window.__qawFree.length) return; // لا نركّب شيئاً قبل معرفة المجاني من المدفوع
     var cards = document.querySelectorAll('article.card');
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       var slug = slugOf(card);
+      if (slug && isFree(slug)) { var b0 = card.querySelector('.ai-edit-btn'); if (b0) b0.remove(); continue; }
       if (!slug || isFree(slug)) continue;
       if (card.querySelector('.ai-edit-btn')) continue;
       var acts = card.querySelector('.actions');
