@@ -1,0 +1,281 @@
+/* ai-edit.js — التعديل بالذكاء الاصطناعي لصاحب القالب، نسخة تجريبية
+   - يعمل على القوالب المدفوعة فقط (القوالب المجانية بلا تعديل حسب طلب صاحب المشروع)
+   - كل تعديل في جلسة خاصة بصاحب الحساب، وتنتهي عند التحميل أو بعد ٢٤ ساعة
+   - لا يُلمس أي ملف قالب على الخادم: الأصل يبقى كما هو لكل المستخدمين */
+(function () {
+  var API = 'https://kro-ai.lm8091930.workers.dev';
+  var TTL = 24 * 60 * 60 * 1000;
+
+
+  /* ---------- أنماط الورقة (تُحقن من هنا حتى لا نلمس ملفات التنسيق) ---------- */
+  function injectCss() {
+    if (document.getElementById('ai-css')) return;
+    var st = document.createElement('style'); st.id = 'ai-css';
+    st.textContent = [
+      '#ai-sheet{position:fixed;inset:0;z-index:9999;background:rgba(6,10,18,.72);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}',
+      '.ai-panel{width:100%;max-width:560px;max-height:94vh;overflow:auto;background:#0f1622;color:#eef3fb;border-radius:18px 18px 0 0;padding:14px 14px 18px;box-shadow:0 -8px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:10px}',
+      '.ai-top{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+      '.ai-title{font-weight:800;font-size:15px;line-height:1.5}',
+      '.ai-x{background:#1b2534;color:#cfd8e6;border:0;border-radius:10px;width:32px;height:32px;font-size:15px}',
+      '.ai-preview{background:#0b111b;border:1px solid #1e2a3b;border-radius:14px;padding:12px;min-height:150px}',
+      '.ai-pv-brand{font-weight:900;font-size:15px;color:#c6f55e;margin-bottom:6px}',
+      '.ai-pv-eyebrow{font-size:11px;color:#8fa0b8;letter-spacing:.4px}',
+      '.ai-pv-title{font-weight:800;font-size:17px;margin:4px 0}',
+      '.ai-pv-desc{font-size:12.5px;color:#b9c6d8;line-height:1.6}',
+      '.ai-pv-cta{display:inline-block;margin-top:8px;background:#c6f55e;color:#0d1a06;font-weight:800;font-size:12px;padding:6px 12px;border-radius:9px}',
+      '.ai-pv-items{margin-top:10px;display:grid;gap:6px}',
+      '.ai-pv-item{display:flex;justify-content:space-between;gap:8px;background:#111a26;border-radius:9px;padding:7px 10px;font-size:12.5px}',
+      '.ai-pv-iname{color:#e8eef8}.ai-pv-iprice{color:#c6f55e;font-weight:700;white-space:nowrap}',
+      '.ai-pv-contact{margin-top:9px;font-size:11.5px;color:#8fa0b8}',
+      '.ai-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}',
+      '.ai-chip{white-space:nowrap;background:#16202e;color:#cfd8e6;border:1px solid #22304a;border-radius:999px;padding:7px 11px;font-size:12px}',
+      '.ai-chat{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}',
+      '.ai-msg{font-size:12.5px;line-height:1.6;padding:8px 10px;border-radius:11px;max-width:92%}',
+      '.ai-msg.me{align-self:flex-end;background:#1c2b1a;color:#d9f7c4}',
+      '.ai-msg.ai{align-self:flex-start;background:#141d2a;color:#cfd8e6}',
+      '.ai-bar{display:flex;gap:8px}',
+      '.ai-input{flex:1;background:#0b111b;border:1px solid #22304a;border-radius:12px;color:#eef3fb;padding:12px;font-size:14px}',
+      '.ai-send{background:#c6f55e;color:#0d1a06;font-weight:900;border:0;border-radius:12px;padding:0 16px;font-size:14px}',
+      '.ai-foot{display:flex;gap:8px}',
+      '.ai-undo{flex:0 0 96px;background:#1b2534;color:#cfd8e6;border:0;border-radius:12px;padding:12px;font-weight:700}',
+      '.ai-dl{flex:1;background:#2f7cf6;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:900}',
+      '.ai-note{font-size:11px;color:#7f8ea6;line-height:1.6;text-align:center}',
+      'button.ai-edit-btn{margin-top:6px;width:100%}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function email() {
+    try { var s = JSON.parse(localStorage.getItem('qaw_session') || '{}'); return (s.email || s.name || 'anon').toLowerCase(); }
+    catch (e) { return 'anon'; }
+  }
+  function slugOf(card) {
+    var a = card.querySelector('a.download'); if (!a) return '';
+    var h = a.getAttribute('href') || '';
+    var m = h.match(/([^\/]+?)-website\.zip/i);
+    return m ? m[1] : '';
+  }
+  function isFree(slug) { return (window.__qawFree || []).indexOf(slug) !== -1; }
+  function storeKey(slug) { return 'qaw_edit_v1:' + email() + ':' + slug; }
+
+  /* ---------- بيانات البداية: نفس مخطط كل القوالب ---------- */
+  function starter(slug, title) {
+    return {
+      currency: 'ر.س',
+      brand: { name: title || 'متجرك' },
+      hero: { eyebrow: 'مرحباً بك', head: 'اكتب هنا عنوان موقعك.', desc: 'وصف قصير لما تقدّمه.', cta: 'تصفّح' },
+      section: { title: 'المنتجات', note: '' },
+      action: 'أضف للسلة',
+      sendLabel: 'أرسل الطلب على واتساب',
+      orderIntro: 'أرغب بطلب ما يلي:',
+      items: [
+        { id: 'i1', name: 'المنتج الأول', type: 'عام', desc: 'وصف المنتج الأول.', price: '100' },
+        { id: 'i2', name: 'المنتج الثاني', type: 'عام', desc: 'وصف المنتج الثاني.', price: '150' },
+        { id: 'i3', name: 'المنتج الثالث', type: 'عام', desc: 'وصف المنتج الثالث.', price: '200' }
+      ],
+      about: { title: 'من نحن', body: ['سطر عن نشاطك.'] },
+      contact: { whatsapp: '', email: '', phone: '', facebook: '', instagram: '', x: '', map: '' }
+    };
+  }
+
+  /* ---------- الجلسة ---------- */
+  function loadSession(slug, title) {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(storeKey(slug)) || 'null'); } catch (e) { raw = null; }
+    if (raw && raw.ts && (Date.now() - raw.ts) < TTL && raw.data) return raw;
+    return { ts: Date.now(), data: starter(slug, title), history: [] };
+  }
+  function saveSession(slug, s) { try { localStorage.setItem(storeKey(slug), JSON.stringify(s)); } catch (e) {} }
+  function clearSession(slug) { try { localStorage.removeItem(storeKey(slug)); } catch (e) {} }
+
+  /* ---------- التحقق من رقعة التعديل ---------- */
+  var STR = { 'brand.name': 60, 'hero.eyebrow': 40, 'hero.head': 70, 'hero.desc': 220, 'hero.cta': 24,
+    'section.title': 40, 'section.note': 120, action: 24, sendLabel: 40, orderIntro: 60,
+    'about.title': 40, 'contact.whatsapp': 40, 'contact.email': 80, 'contact.phone': 30,
+    'contact.facebook': 120, 'contact.instagram': 120, 'contact.x': 120, 'contact.map': 160, currency: 8 };
+  function allowedPath(p, data) {
+    if (STR[p] !== undefined) return STR[p];
+    var m = p.match(/^items\.(\d+)\.(name|type|desc|price)$/);
+    if (m && data.items && data.items[Number(m[1])]) return m[2] === 'desc' ? 200 : (m[2] === 'price' ? 12 : 40);
+    return 0;
+  }
+  function clean(v) {
+    if (typeof v !== 'string') return null;
+    if (/<\s*script|javascript:|on\w+\s*=/i.test(v)) return null;
+    return v.trim();
+  }
+  function applyPatch(data, patch) {
+    var keys = Object.keys(patch || {});
+    if (!keys.length) return { ok: false, error: 'ما وصلني تعديل مفهوم. جرّب صيغة أوضح.' };
+    if (keys.length > 40) return { ok: false, error: 'التعديل كبير مرة واحدة. اطلب أقل.' };
+    var next = JSON.parse(JSON.stringify(data));
+    var applied = [];
+    for (var i = 0; i < keys.length; i++) {
+      var p = keys[i], cap = allowedPath(p, next);
+      if (!cap) return { ok: false, error: 'الحقل «' + p + '» غير قابل للتعديل.' };
+      var v = clean(patch[p]);
+      if (v === null) return { ok: false, error: 'قيمة غير صالحة في «' + p + '».' };
+      if (v.length > cap) v = v.slice(0, cap);
+      var parts = p.split('.');
+      var o = next;
+      for (var k = 0; k < parts.length - 1; k++) o = o[parts[k]];
+      o[parts[parts.length - 1]] = v;
+      applied.push(p);
+    }
+    return { ok: true, data: next, applied: applied };
+  }
+
+  /* ---------- النداء للنموذج ---------- */
+  function askModel(data, instruction) {
+    var sys = 'أنت محرر بيانات قالب موقع عربي. تصلك بيانات القالب JSON وأمر صاحب الموقع. ' +
+      'أعد فقط الحقول التي تتغيّر، ككائن JSON مسطح بمفاتيح منقّطة مثل hero.head أو items.1.price أو contact.whatsapp. ' +
+      'لا تغيّر أي حقل لم يُطلب، ولا تكتب أي شرح أو نص خارج JSON. حافظ على أسلوب النص العربي.';
+    var usr = JSON.stringify({ 'البيانات': data, 'الأمر': instruction });
+    return fetch(API + '/v1/chat/completions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }], stream: false })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      var t = d && d.choices && d.choices[0] && d.choices[0].message ? d.choices[0].message.content : '';
+      t = String(t || '').replace(/```json|```/g, '').trim();
+      var a = t.indexOf('{'), b = t.lastIndexOf('}');
+      if (a < 0 || b < 0) throw new Error('رد غير مفهوم من النموذج');
+      return JSON.parse(t.slice(a, b + 1));
+    });
+  }
+
+  /* ---------- واجهة المعاينة ---------- */
+  function money(data, v) { return (v == null ? '' : v) + ' ' + (data.currency || ''); }
+  function renderPreview(box, data) {
+    box.innerHTML = '';
+    var head = el('div', 'ai-pv-head');
+    head.appendChild(el('div', 'ai-pv-brand', data.brand.name || ''));
+    var h = el('div', 'ai-pv-hero');
+    h.appendChild(el('div', 'ai-pv-eyebrow', data.hero.eyebrow || ''));
+    h.appendChild(el('div', 'ai-pv-title', data.hero.head || ''));
+    h.appendChild(el('div', 'ai-pv-desc', data.hero.desc || ''));
+    var cta = el('div', 'ai-pv-cta', data.hero.cta || '');
+    h.appendChild(cta);
+    head.appendChild(h);
+    box.appendChild(head);
+    var list = el('div', 'ai-pv-items');
+    (data.items || []).forEach(function (it) {
+      var row = el('div', 'ai-pv-item');
+      row.appendChild(el('div', 'ai-pv-iname', it.name || ''));
+      row.appendChild(el('div', 'ai-pv-iprice', money(data, it.price)));
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    var c = data.contact || {};
+    var line = [c.whatsapp ? ('واتساب ' + c.whatsapp) : '', c.phone ? ('هاتف ' + c.phone) : '', c.email || ''].filter(Boolean).join(' · ');
+    if (line) box.appendChild(el('div', 'ai-pv-contact', line));
+  }
+
+  /* ---------- الورقة ---------- */
+  function openSheet(card, slug) {
+    var title = (card.querySelector('h3') || {}).textContent || slug;
+    var session = loadSession(slug, title);
+    var old = $('#ai-sheet'); if (old) old.remove();
+
+    var wrap = el('div', ''); wrap.id = 'ai-sheet';
+    var panel = el('div', 'ai-panel');
+    var top = el('div', 'ai-top');
+    top.appendChild(el('div', 'ai-title', 'عدّل «' + title + '» بالذكاء الاصطناعي'));
+    var x = el('button', 'ai-x', '✕'); x.type = 'button';
+    x.onclick = function () { wrap.remove(); };
+    top.appendChild(x);
+    panel.appendChild(top);
+
+    var pv = el('div', 'ai-preview');
+    var chat = el('div', 'ai-chat');
+    var bar = el('div', 'ai-bar');
+    var input = el('input', 'ai-input'); input.type = 'text';
+    input.placeholder = 'اكتب طلبك… مثال: اسم المتجر «استوديو النور» وسعر المنتج الأول 250';
+    var send = el('button', 'ai-send', 'عدّل'); send.type = 'button';
+    bar.appendChild(input); bar.appendChild(send);
+
+    var chips = el('div', 'ai-chips');
+    ['غيّر اسم المتجر', 'غيّر الأسعار', 'غيّر رقم الواتساب', 'أعد كتابة العنوان الرئيسي'].forEach(function (t) {
+      var b = el('button', 'ai-chip', t); b.type = 'button';
+      b.onclick = function () { input.value = t + ': '; input.focus(); };
+      chips.appendChild(b);
+    });
+
+    var foot = el('div', 'ai-foot');
+    var undo = el('button', 'ai-undo', 'تراجع'); undo.type = 'button';
+    var dl = el('button', 'ai-dl', 'حمّل الملفات'); dl.type = 'button';
+    foot.appendChild(undo); foot.appendChild(dl);
+    var note = el('div', 'ai-note', 'تعديلك محفوظ لك وحدك، وينتهي بعد التحميل أو بعد ٢٤ ساعة. القالب الأصلي لا يتغيّر لأي أحد.');
+
+    panel.appendChild(pv); panel.appendChild(chips); panel.appendChild(chat); panel.appendChild(bar); panel.appendChild(foot); panel.appendChild(note);
+    wrap.appendChild(panel); document.body.appendChild(wrap);
+    wrap.onclick = function (e) { if (e.target === wrap) wrap.remove(); };
+
+    function draw() { renderPreview(pv, session.data); }
+    function say(who, text) {
+      var m = el('div', 'ai-msg ' + (who === 'me' ? 'me' : 'ai'), text);
+      chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
+    }
+    draw();
+
+    undo.onclick = function () {
+      if (!session.history.length) { say('ai', 'لا يوجد تعديل سابق.'); return; }
+      session.data = session.history.pop(); session.ts = Date.now();
+      saveSession(slug, session); draw(); say('ai', 'رجعت للتعديل السابق.');
+    };
+
+    function run() {
+      var text = (input.value || '').trim();
+      if (text.length < 3) { say('ai', 'اكتب طلبك أولاً.'); return; }
+      input.value = ''; say('me', text);
+      send.disabled = true; dl.disabled = true;
+      say('ai', 'أشتغل على الطلب…');
+      askModel(session.data, text).then(function (patch) {
+        var res = applyPatch(session.data, patch);
+        if (!res.ok) { say('ai', res.error); return; }
+        session.history.push(session.data);
+        if (session.history.length > 10) session.history.shift();
+        session.data = res.data; session.ts = Date.now();
+        saveSession(slug, session); draw();
+        say('ai', 'تم. عدّلت: ' + res.applied.join('، '));
+      }).catch(function (e) {
+        say('ai', 'ما قدرت أعدّل الآن (' + (e && e.message ? e.message : 'خطأ') + '). جرّب مرة أخرى.');
+      }).then(function () { send.disabled = false; dl.disabled = false; });
+    }
+    send.onclick = run;
+    input.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } };
+
+    dl.onclick = function () {
+      saveSession(slug, session);
+      var a = card.querySelector('a.download');
+      if (a) { a.click(); }  // يفتح مسار الدفع الحالي للقوالب المدفوعة
+      say('ai', 'التحميل مربوط بالدفع: بعد إتمام الدفع تُسلَّم الملفات كما عدّلتها، وتنتهي الجلسة.');
+    };
+    return wrap;
+  }
+
+  /* ---------- التركيب على البطاقات ---------- */
+  function install() {
+    var cards = document.querySelectorAll('article.card');
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var slug = slugOf(card);
+      if (!slug || isFree(slug)) continue;
+      if (card.querySelector('.ai-edit-btn')) continue;
+      var acts = card.querySelector('.actions');
+      if (!acts) continue;
+      var b = el('button', 'secondary ai-edit-btn', 'عدّل بالذكاء الاصطناعي');
+      b.type = 'button';
+      b.onclick = function (s) { return function (ev) { ev.preventDefault(); ev.stopPropagation(); openSheet(this.card, s); }; }(slug);
+      b.card = card;
+      acts.appendChild(b);
+    }
+  }
+  function boot() {
+    injectCss();
+    install();
+    setInterval(install, 2500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
