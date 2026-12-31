@@ -52,6 +52,7 @@
     catch (e) { return 'anon'; }
   }
   function slugOf(card) {
+    var s = card.getAttribute('data-slug'); if (s) return s; // pay.js يحفظه قبل تحويل الرابط إلى #
     var a = card.querySelector('a.download'); if (!a) return '';
     var h = a.getAttribute('href') || '';
     var m = h.match(/([^\/]+?)-website\.zip/i);
