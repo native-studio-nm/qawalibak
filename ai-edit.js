@@ -12,35 +12,36 @@
     if (document.getElementById('ai-css')) return;
     var st = document.createElement('style'); st.id = 'ai-css';
     st.textContent = [
-      '#ai-sheet{position:fixed;inset:0;z-index:9999;background:rgba(6,10,18,.72);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}',
-      '.ai-panel{width:100%;max-width:560px;max-height:94vh;overflow:hidden;background:#0f1622;color:#eef3fb;border-radius:18px 18px 0 0;padding:14px 14px 18px;box-shadow:0 -8px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:10px}',
-      '.ai-top{display:flex;align-items:center;justify-content:space-between;gap:8px}',
-      '.ai-title{font-weight:800;font-size:15px;line-height:1.5}',
-      '.ai-x{background:#1b2534;color:#cfd8e6;border:0;border-radius:10px;width:32px;height:32px;font-size:15px}',
-      '.ai-preview{flex:0 0 auto;max-height:32vh;overflow:auto;background:#0b111b;border:1px solid #1e2a3b;border-radius:14px;padding:12px;min-height:150px}',
-      '.ai-pv-brand{font-weight:900;font-size:15px;color:#c6f55e;margin-bottom:6px}',
-      '.ai-pv-eyebrow{font-size:11px;color:#8fa0b8;letter-spacing:.4px}',
-      '.ai-pv-title{font-weight:800;font-size:17px;margin:4px 0}',
-      '.ai-pv-desc{font-size:12.5px;color:#b9c6d8;line-height:1.6}',
-      '.ai-pv-cta{display:inline-block;margin-top:8px;background:#c6f55e;color:#0d1a06;font-weight:800;font-size:12px;padding:6px 12px;border-radius:9px}',
-      '.ai-pv-items{margin-top:10px;display:grid;gap:6px}',
-      '.ai-pv-item{display:flex;justify-content:space-between;gap:8px;background:#111a26;border-radius:9px;padding:7px 10px;font-size:12.5px}',
-      '.ai-pv-iname{color:#e8eef8}.ai-pv-iprice{color:#c6f55e;font-weight:700;white-space:nowrap}',
-      '.ai-pv-contact{margin-top:9px;font-size:11.5px;color:#8fa0b8}',
-      '.ai-chips{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}',
-      '.ai-chip{white-space:nowrap;background:#16202e;color:#cfd8e6;border:1px solid #22304a;border-radius:999px;padding:7px 11px;font-size:12px}',
-      '.ai-chat{flex:1 1 auto;min-height:56px;max-height:22vh;display:flex;flex-direction:column;gap:6px;overflow:auto}',
-      '.ai-msg{font-size:12.5px;line-height:1.6;padding:8px 10px;border-radius:11px;max-width:92%}',
+      '#ai-sheet{position:fixed;inset:0;z-index:9999;background:#0b111b;display:flex;flex-direction:column}',
+      '.ai-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #1a2434;background:#0d1520}',
+      '.ai-title{font-weight:800;font-size:14.5px;color:#eef3fb;line-height:1.5}',
+      '.ai-x{background:#1b2534;color:#cfd8e6;border:0;border-radius:10px;width:34px;height:34px;font-size:16px}',
+      '.ai-pvbtn{flex:0 0 auto;margin:10px 14px 0;background:#c6f55e;color:#0d1a06;border:0;border-radius:12px;padding:12px;font-weight:900;font-size:14px}',
+      '.ai-body{flex:1 1 auto;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}',
+      '.ai-msg{font-size:13.5px;line-height:1.7;padding:9px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap}',
       '.ai-msg.me{align-self:flex-end;background:#1c2b1a;color:#d9f7c4}',
-      '.ai-msg.ai{align-self:flex-start;background:#141d2a;color:#cfd8e6}',
-      '.ai-bar{flex:0 0 auto;display:flex;gap:8px}',
-      '.ai-input{flex:1;background:#0b111b;border:1px solid #22304a;border-radius:12px;color:#eef3fb;padding:12px;font-size:14px}',
-      '.ai-send{background:#c6f55e;color:#0d1a06;font-weight:900;border:0;border-radius:12px;padding:0 16px;font-size:14px}',
-      '.ai-foot{flex:0 0 auto;display:flex;gap:8px}',
-      '.ai-undo{flex:0 0 96px;background:#1b2534;color:#cfd8e6;border:0;border-radius:12px;padding:12px;font-weight:700}',
-      '.ai-dl{flex:1;background:#2f7cf6;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:900}',
-      '.ai-note{flex:0 0 auto;font-size:11px;color:#7f8ea6;line-height:1.6;text-align:center}',
-      'button.ai-edit-btn{margin-top:6px;width:100%}'
+      '.ai-msg.ai{align-self:flex-start;background:#141d2a;color:#d5dfec}',
+      '.ai-dl{display:block;width:100%;margin-top:8px;background:#c6f55e;color:#0d1a06;border:0;border-radius:12px;padding:13px;font-weight:900;font-size:14px}',
+      '.ai-chips{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px}',
+      '.ai-chip{white-space:nowrap;background:#16202e;color:#cfd8e6;border:1px solid #22304a;border-radius:999px;padding:8px 12px;font-size:12.5px}',
+      '.ai-bar{flex:0 0 auto;display:flex;gap:8px;padding:0 14px 16px}',
+      '.ai-input{flex:1;background:#111a26;border:1px solid #22304a;border-radius:14px;color:#eef3fb;padding:14px;font-size:14.5px}',
+      '.ai-send{background:#c6f55e;color:#0d1a06;font-weight:900;border:0;border-radius:14px;padding:0 18px;font-size:15px}',
+      '.ai-note{flex:0 0 auto;font-size:11px;color:#7f8ea6;line-height:1.6;text-align:center;padding:0 14px 12px}',
+      '#ai-pv{position:fixed;inset:0;z-index:10000;background:#05080d;display:flex;flex-direction:column}',
+      '.ai-pvtop{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #1a2434;color:#eef3fb;font-weight:800}',
+      '.ai-pvbody{flex:1 1 auto;overflow:auto;padding:14px}',
+      '.ai-pv-card{background:#0b111b;border:1px solid #1e2a3b;border-radius:14px;padding:14px}',
+      '.ai-pv-brand{font-weight:900;font-size:16px;color:#c6f55e;margin-bottom:6px}',
+      '.ai-pv-eyebrow{font-size:11px;color:#8fa0b8;letter-spacing:.4px}',
+      '.ai-pv-title{font-weight:800;font-size:18px;margin:4px 0}',
+      '.ai-pv-desc{font-size:13px;color:#b9c6d8;line-height:1.7}',
+      '.ai-pv-cta{display:inline-block;margin-top:9px;background:#c6f55e;color:#0d1a06;font-weight:800;font-size:12px;padding:7px 13px;border-radius:9px}',
+      '.ai-pv-items{margin-top:11px;display:grid;gap:6px}',
+      '.ai-pv-item{display:flex;justify-content:space-between;gap:8px;background:#111a26;border-radius:9px;padding:8px 11px;font-size:13px}',
+      '.ai-pv-iname{color:#e8eef8}.ai-pv-iprice{color:#c6f55e;font-weight:700;white-space:nowrap}',
+      '.ai-pv-contact{margin-top:10px;font-size:12px;color:#8fa0b8}',
+      'button.ai-edit-btn{background:#c6f55e !important;color:#0d1a06 !important;font-weight:900 !important;border:0 !important;margin-top:6px;width:100%}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -184,53 +185,70 @@
     var title = (card.querySelector('h3') || {}).textContent || slug;
     var session = loadSession(slug, title);
     var old = $('#ai-sheet'); if (old) old.remove();
+    var oldPv = $('#ai-pv'); if (oldPv) oldPv.remove();
 
     var wrap = el('div', ''); wrap.id = 'ai-sheet';
-    var panel = el('div', 'ai-panel');
     var top = el('div', 'ai-top');
     top.appendChild(el('div', 'ai-title', 'عدّل «' + title + '» بالذكاء الاصطناعي'));
     var x = el('button', 'ai-x', '✕'); x.type = 'button';
     x.onclick = function () { wrap.remove(); };
     top.appendChild(x);
-    panel.appendChild(top);
 
-    var pv = el('div', 'ai-preview');
-    var chat = el('div', 'ai-chat');
-    var bar = el('div', 'ai-bar');
-    var input = el('input', 'ai-input'); input.type = 'text';
-    input.placeholder = 'اكتب طلبك… مثال: اسم المتجر «استوديو النور» وسعر المنتج الأول 250';
-    var send = el('button', 'ai-send', 'عدّل'); send.type = 'button';
-    bar.appendChild(input); bar.appendChild(send);
+    var pvbtn = el('button', 'ai-pvbtn', 'معاينة القالب'); pvbtn.type = 'button';
 
+    var body = el('div', 'ai-body');
     var chips = el('div', 'ai-chips');
     ['غيّر اسم المتجر', 'غيّر الأسعار', 'غيّر رقم الواتساب', 'أعد كتابة العنوان الرئيسي'].forEach(function (t) {
       var b = el('button', 'ai-chip', t); b.type = 'button';
       b.onclick = function () { input.value = t + ': '; input.focus(); };
       chips.appendChild(b);
     });
-
-    var foot = el('div', 'ai-foot');
-    var undo = el('button', 'ai-undo', 'تراجع'); undo.type = 'button';
-    var dl = el('button', 'ai-dl', 'حمّل الملفات'); dl.type = 'button';
-    foot.appendChild(undo); foot.appendChild(dl);
+    var bar = el('div', 'ai-bar');
+    var input = el('input', 'ai-input'); input.type = 'text';
+    input.placeholder = 'اكتب طلبك… مثال: اسم المتجر «استوديو النور» وسعر المنتج الأول 250';
+    var send = el('button', 'ai-send', 'عدّل'); send.type = 'button';
+    bar.appendChild(input); bar.appendChild(send);
     var note = el('div', 'ai-note', 'تعديلك محفوظ لك وحدك، وينتهي بعد التحميل أو بعد ٢٤ ساعة. القالب الأصلي لا يتغيّر لأي أحد.');
 
-    panel.appendChild(pv); panel.appendChild(chips); panel.appendChild(chat); panel.appendChild(bar); panel.appendChild(foot); panel.appendChild(note);
-    wrap.appendChild(panel); document.body.appendChild(wrap);
-    wrap.onclick = function (e) { if (e.target === wrap) wrap.remove(); };
+    wrap.appendChild(top); wrap.appendChild(pvbtn); wrap.appendChild(body); wrap.appendChild(chips); wrap.appendChild(bar); wrap.appendChild(note);
+    document.body.appendChild(wrap);
 
-    function draw() { renderPreview(pv, session.data); }
     function say(who, text) {
       var m = el('div', 'ai-msg ' + (who === 'me' ? 'me' : 'ai'), text);
-      chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
+      body.appendChild(m); body.scrollTop = body.scrollHeight;
+      return m;
     }
-    draw();
 
-    undo.onclick = function () {
-      if (!session.history.length) { say('ai', 'لا يوجد تعديل سابق.'); return; }
-      session.data = session.history.pop(); session.ts = Date.now();
-      saveSession(slug, session); draw(); say('ai', 'رجعت للتعديل السابق.');
+    // معاينة كاملة للقالب كما هو الآن بكل تعديل
+    pvbtn.onclick = function () {
+      var pv = el('div', ''); pv.id = 'ai-pv';
+      var pt = el('div', 'ai-pvtop');
+      pt.appendChild(el('div', '', 'معاينة «' + title + '»'));
+      var px = el('button', 'ai-x', '✕'); px.type = 'button';
+      px.onclick = function () { pv.remove(); };
+      pt.appendChild(px);
+      var pb = el('div', 'ai-pvbody');
+      var pc = el('div', 'ai-pv-card');
+      renderPreview(pc, session.data);
+      pb.appendChild(pc);
+      pv.appendChild(pt); pv.appendChild(pb); document.body.appendChild(pv);
     };
+
+    // زر التحميل يظهر في المحادثة بعد أول تعديل، ويشرح الدفع
+    function showDownload() {
+      if (body.querySelector('.ai-dl')) return;
+      say('ai', 'تعديلك جاهز. تحميل الملفات المعدّلة يكون بعد الدفع — اضغط الزر:');
+      var d = el('button', 'ai-dl', 'حمّل الملفات المعدّلة'); d.type = 'button';
+      d.onclick = function () {
+        saveSession(slug, session);
+        var a = card.querySelector('a.download');
+        if (a) a.click();   // مسار الدفع الحالي؛ وبعد الدفع يأخذ الملفات المعدّلة
+        say('ai', 'بعد إتمام الدفع تُسلَّم الملفات كما عدّلتها، وتنتهي الجلسة.');
+      };
+      var holder = el('div', 'ai-msg ai');
+      holder.appendChild(d);
+      body.appendChild(holder); body.scrollTop = body.scrollHeight;
+    }
 
     function run() {
       var text = (input.value || '').trim();
@@ -240,7 +258,7 @@
         return;
       }
       input.value = ''; say('me', text);
-      send.disabled = true; dl.disabled = true;
+      send.disabled = true;
       say('ai', 'أشتغل على الطلب…');
       askModel(session.data, text).then(function (patch) {
         var res = applyPatch(session.data, patch);
@@ -248,28 +266,23 @@
         session.history.push(session.data);
         if (session.history.length > 10) session.history.shift();
         session.data = res.data; session.ts = Date.now();
-        saveSession(slug, session); bumpToday(); draw();
+        saveSession(slug, session); bumpToday();
         say('ai', 'تم. عدّلت: ' + res.applied.join('، ') +
           (res.skipped ? ' — وتخطّيت ' + res.skipped + ' حقل خارج نطاق التعديل (التصميم أو الألوان مثلاً).' : ''));
+        showDownload();
       }).catch(function (e) {
         say('ai', 'ما قدرت أعدّل الآن (' + (e && e.message ? e.message : 'خطأ') + '). جرّب مرة أخرى.');
-      }).then(function () { send.disabled = false; dl.disabled = false; });
+      }).then(function () { send.disabled = false; });
     }
     send.onclick = run;
     input.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } };
 
-    dl.onclick = function () {
-      saveSession(slug, session);
-      var a = card.querySelector('a.download');
-      if (a) { a.click(); }  // يفتح مسار الدفع الحالي للقوالب المدفوعة
-      say('ai', 'التحميل مربوط بالدفع: بعد إتمام الدفع تُسلَّم الملفات كما عدّلتها، وتنتهي الجلسة.');
-    };
+    say('ai', 'أهلاً. اكتب طلبك بالعربي وأنا أعدّل نصوص القالب وأسعاره وبيانات التواصل فيه. تقدر تعاين القالب في أي وقت من زر «معاينة القالب».');
+    if (session.history.length) showDownload();
     return wrap;
   }
 
-
   /* ---------- تسليم الحزمة بعد الدفع مع التعديل ---------- */
-  // يستبدل كائن window.SITE_DATA داخل data.js ويحافظ على بقية الملف كما هو.
   function replaceSiteData(src, data) {
     var i = src.indexOf('window.SITE_DATA');
     if (i < 0) return null;
@@ -303,7 +316,7 @@
     if (!slug || !window.fflate) return false;
     var raw = null;
     try { raw = JSON.parse(localStorage.getItem(storeKey(slug)) || 'null'); } catch (e) { raw = null; }
-    if (!raw || !raw.history || !raw.history.length) return false; // لا تعديل = التسليم العادي
+    if (!raw || !raw.history || !raw.history.length) return false;
     var data = raw.data;
     var url = infoUrl || siteUrl;
     if (!url) return false;
@@ -312,7 +325,6 @@
       return r.arrayBuffer();
     }).then(function (buf) {
       var zip = window.fflate.unzipSync(new Uint8Array(buf));
-      var json = JSON.stringify(data, null, 2);
       var touched = 0;
       Object.keys(zip).forEach(function (name) {
         if (!/data\.js$/i.test(name)) return;
@@ -330,9 +342,8 @@
       var n2 = document.querySelector('#ai-sheet .ai-note');
       if (n2) n2.textContent = 'تعذّر تجهيز النسخة المعدّلة: ' + (e && e.message ? e.message : 'خطأ');
     });
-    return true; // منع التسليم العادي
+    return true;
   };
-
 
   /* ---------- سقف التعديلات اليومي لكل حساب ---------- */
   var DAY_CAP = 20;
@@ -352,7 +363,7 @@
       if (card.querySelector('.ai-edit-btn')) continue;
       var acts = card.querySelector('.actions');
       if (!acts) continue;
-      var b = el('button', 'secondary ai-edit-btn', 'عدّل بالذكاء الاصطناعي');
+      var b = el('button', 'cta ai-edit-btn', 'عدّل بالذكاء الاصطناعي');
       b.type = 'button';
       b.onclick = function (s) { return function (ev) { ev.preventDefault(); ev.stopPropagation(); openSheet(this.card, s); }; }(slug);
       b.card = card;
