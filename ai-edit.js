@@ -303,6 +303,16 @@
       body.appendChild(holder); body.scrollTop = body.scrollHeight;
     }
 
+    function finish(res) {
+      session.history.push(session.data);
+      if (session.history.length > 10) session.history.shift();
+      session.data = res.data; session.ts = Date.now();
+      saveSession(slug, session); bumpToday();
+      say('ai', 'تم. عدّلت: ' + res.applied.map(humanField).join('، ') +
+        (res.skipped ? ' — وتخطّيت ' + res.skipped + ' حقل خارج نطاق التعديل (التصميم أو الألوان مثلاً).' : ''));
+      showDownload();
+    }
+
     function run() {
       var text = (input.value || '').trim();
       if (text.length < 3) { say('ai', 'اكتب طلبك أولاً.'); return; }
@@ -315,14 +325,16 @@
       say('ai', 'أشتغل على الطلب…');
       askModel(session.data, text).then(function (patch) {
         var res = applyPatch(session.data, patch);
-        if (!res.ok) { say('ai', res.error); return; }
-        session.history.push(session.data);
-        if (session.history.length > 10) session.history.shift();
-        session.data = res.data; session.ts = Date.now();
-        saveSession(slug, session); bumpToday();
-        say('ai', 'تم. عدّلت: ' + res.applied.map(humanField).join('، ') +
-          (res.skipped ? ' — وتخطّيت ' + res.skipped + ' حقل خارج نطاق التعديل (التصميم أو الألوان مثلاً).' : ''));
-        showDownload();
+        if (!res.ok) {
+          // محاولة ثانية بصيغة أصرح قبل أن نعتذر للزبون
+          return askModel(session.data, text + '\n\nأعد فقط مفاتيح مثل brand.name أو hero.head أو items.0.price، بلا أي كلمة أخرى.').then(function (patch2) {
+            var res2 = applyPatch(session.data, patch2);
+            if (!res2.ok) { say('ai', res2.error); return; }
+            finish(res2);
+          });
+        }
+        finish(res);
+        finish(res);
       }).catch(function (e) {
         say('ai', 'ما قدرت أعدّل الآن (' + (e && e.message ? e.message : 'خطأ') + '). جرّب مرة أخرى.');
       }).then(function () { send.disabled = false; });
