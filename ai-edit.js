@@ -108,7 +108,25 @@
     if (/<\s*script|javascript:|on\w+\s*=/i.test(v)) return null;
     return v.trim();
   }
+  // بعض النماذج ترجع كائناً متداخلاً بدل مفاتيح منقّطة: نُسطّحه قبل التحقق.
+  function flatten(obj, prefix, out, depth) {
+    out = out || {};
+    if (depth > 4) return out;
+    Object.keys(obj || {}).forEach(function (k) {
+      var v = obj[k], path = prefix ? prefix + '.' + k : k;
+      if (v && typeof v === 'object' && !Array.isArray(v)) flatten(v, path, out, (depth || 0) + 1);
+      else if (Array.isArray(v)) {
+        v.forEach(function (item, i) {
+          if (item && typeof item === 'object') flatten(item, path + '.' + i, out, (depth || 0) + 1);
+          else out[path + '.' + i] = item;
+        });
+      } else out[path] = v;
+    });
+    return out;
+  }
+
   function applyPatch(data, patch) {
+    patch = flatten(patch, '', {}, 0);
     var keys = Object.keys(patch || {});
     if (!keys.length) return { ok: false, error: 'ما وصلني تعديل مفهوم. جرّب صيغة أوضح.' };
     if (keys.length > 40) return { ok: false, error: 'التعديل كبير مرة واحدة. اطلب أقل.' };
