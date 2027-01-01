@@ -13,11 +13,11 @@
     var st = document.createElement('style'); st.id = 'ai-css';
     st.textContent = [
       '#ai-sheet{position:fixed;inset:0;z-index:9999;background:rgba(6,10,18,.72);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}',
-      '.ai-panel{width:100%;max-width:560px;max-height:94vh;overflow:auto;background:#0f1622;color:#eef3fb;border-radius:18px 18px 0 0;padding:14px 14px 18px;box-shadow:0 -8px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:10px}',
+      '.ai-panel{width:100%;max-width:560px;max-height:94vh;overflow:hidden;background:#0f1622;color:#eef3fb;border-radius:18px 18px 0 0;padding:14px 14px 18px;box-shadow:0 -8px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:10px}',
       '.ai-top{display:flex;align-items:center;justify-content:space-between;gap:8px}',
       '.ai-title{font-weight:800;font-size:15px;line-height:1.5}',
       '.ai-x{background:#1b2534;color:#cfd8e6;border:0;border-radius:10px;width:32px;height:32px;font-size:15px}',
-      '.ai-preview{background:#0b111b;border:1px solid #1e2a3b;border-radius:14px;padding:12px;min-height:150px}',
+      '.ai-preview{flex:0 0 auto;max-height:32vh;overflow:auto;background:#0b111b;border:1px solid #1e2a3b;border-radius:14px;padding:12px;min-height:150px}',
       '.ai-pv-brand{font-weight:900;font-size:15px;color:#c6f55e;margin-bottom:6px}',
       '.ai-pv-eyebrow{font-size:11px;color:#8fa0b8;letter-spacing:.4px}',
       '.ai-pv-title{font-weight:800;font-size:17px;margin:4px 0}',
@@ -27,19 +27,19 @@
       '.ai-pv-item{display:flex;justify-content:space-between;gap:8px;background:#111a26;border-radius:9px;padding:7px 10px;font-size:12.5px}',
       '.ai-pv-iname{color:#e8eef8}.ai-pv-iprice{color:#c6f55e;font-weight:700;white-space:nowrap}',
       '.ai-pv-contact{margin-top:9px;font-size:11.5px;color:#8fa0b8}',
-      '.ai-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}',
+      '.ai-chips{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}',
       '.ai-chip{white-space:nowrap;background:#16202e;color:#cfd8e6;border:1px solid #22304a;border-radius:999px;padding:7px 11px;font-size:12px}',
-      '.ai-chat{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}',
+      '.ai-chat{flex:1 1 auto;min-height:56px;max-height:22vh;display:flex;flex-direction:column;gap:6px;overflow:auto}',
       '.ai-msg{font-size:12.5px;line-height:1.6;padding:8px 10px;border-radius:11px;max-width:92%}',
       '.ai-msg.me{align-self:flex-end;background:#1c2b1a;color:#d9f7c4}',
       '.ai-msg.ai{align-self:flex-start;background:#141d2a;color:#cfd8e6}',
-      '.ai-bar{display:flex;gap:8px}',
+      '.ai-bar{flex:0 0 auto;display:flex;gap:8px}',
       '.ai-input{flex:1;background:#0b111b;border:1px solid #22304a;border-radius:12px;color:#eef3fb;padding:12px;font-size:14px}',
       '.ai-send{background:#c6f55e;color:#0d1a06;font-weight:900;border:0;border-radius:12px;padding:0 16px;font-size:14px}',
-      '.ai-foot{display:flex;gap:8px}',
+      '.ai-foot{flex:0 0 auto;display:flex;gap:8px}',
       '.ai-undo{flex:0 0 96px;background:#1b2534;color:#cfd8e6;border:0;border-radius:12px;padding:12px;font-weight:700}',
       '.ai-dl{flex:1;background:#2f7cf6;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:900}',
-      '.ai-note{font-size:11px;color:#7f8ea6;line-height:1.6;text-align:center}',
+      '.ai-note{flex:0 0 auto;font-size:11px;color:#7f8ea6;line-height:1.6;text-align:center}',
       'button.ai-edit-btn{margin-top:6px;width:100%}'
     ].join('');
     document.head.appendChild(st);
@@ -229,6 +229,10 @@
     function run() {
       var text = (input.value || '').trim();
       if (text.length < 3) { say('ai', 'اكتب طلبك أولاً.'); return; }
+      if (usedToday() >= DAY_CAP) {
+        say('ai', 'وصلت لحد التعديلات اليومي (' + DAY_CAP + ' تعديلاً). يتجدّد بعد منتصف الليل، وتقدر تحمّل اللي عدّلته الآن.');
+        return;
+      }
       input.value = ''; say('me', text);
       send.disabled = true; dl.disabled = true;
       say('ai', 'أشتغل على الطلب…');
@@ -238,7 +242,7 @@
         session.history.push(session.data);
         if (session.history.length > 10) session.history.shift();
         session.data = res.data; session.ts = Date.now();
-        saveSession(slug, session); draw();
+        saveSession(slug, session); bumpToday(); draw();
         say('ai', 'تم. عدّلت: ' + res.applied.join('، '));
       }).catch(function (e) {
         say('ai', 'ما قدرت أعدّل الآن (' + (e && e.message ? e.message : 'خطأ') + '). جرّب مرة أخرى.');
@@ -321,6 +325,13 @@
     });
     return true; // منع التسليم العادي
   };
+
+
+  /* ---------- سقف التعديلات اليومي لكل حساب ---------- */
+  var DAY_CAP = 20;
+  function dayKey() { return 'qaw_ai_count:' + email() + ':' + new Date().toISOString().slice(0, 10); }
+  function usedToday() { try { return Number(localStorage.getItem(dayKey()) || 0); } catch (e) { return 0; } }
+  function bumpToday() { try { localStorage.setItem(dayKey(), String(usedToday() + 1)); } catch (e) {} }
 
   /* ---------- التركيب على البطاقات ---------- */
   function install() {
