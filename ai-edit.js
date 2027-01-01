@@ -334,7 +334,6 @@
           });
         }
         finish(res);
-        finish(res);
       }).catch(function (e) {
         say('ai', 'ما قدرت أعدّل الآن (' + (e && e.message ? e.message : 'خطأ') + '). جرّب مرة أخرى.');
       }).then(function () { send.disabled = false; });
