@@ -108,6 +108,41 @@
     if (/<\s*script|javascript:|on\w+\s*=/i.test(v)) return null;
     return v.trim();
   }
+  /* أسماء الحقول بلغة الزبون، لا بمفاتيح الكود */
+  var ORD = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+  var FIELD_AR = {
+    'brand.name': 'اسم المتجر',
+    'hero.eyebrow': 'السطر الصغير فوق العنوان',
+    'hero.head': 'العنوان الرئيسي',
+    'hero.desc': 'الوصف التعريفي',
+    'hero.cta': 'نص الزر الرئيسي',
+    'section.title': 'عنوان قسم المنتجات',
+    'section.note': 'ملاحظة القسم',
+    'action': 'نص زر الإضافة',
+    'sendLabel': 'نص زر الإرسال',
+    'orderIntro': 'مقدمة رسالة الطلب',
+    'about.title': 'عنوان «من نحن»',
+    'currency': 'رمز العملة',
+    'contact.whatsapp': 'رقم الواتساب',
+    'contact.email': 'البريد الإلكتروني',
+    'contact.phone': 'رقم الهاتف',
+    'contact.facebook': 'رابط فيسبوك',
+    'contact.instagram': 'رابط إنستغرام',
+    'contact.x': 'رابط إكس',
+    'contact.map': 'رابط الموقع على الخريطة'
+  };
+  function humanField(p) {
+    if (FIELD_AR[p]) return FIELD_AR[p];
+    var m = p.match(/^items\.(\d+)\.(name|price|desc|type)$/);
+    if (m) {
+      var i = Number(m[1]);
+      var which = ORD[i] ? ('المنتج ' + ORD[i]) : ('المنتج رقم ' + (i + 1));
+      var what = { name: 'اسم', price: 'سعر', desc: 'وصف', type: 'تصنيف' }[m[2]];
+      return what + ' ' + which;
+    }
+    return p;
+  }
+
   // بعض النماذج ترجع كائناً متداخلاً بدل مفاتيح منقّطة: نُسطّحه قبل التحقق.
   function flatten(obj, prefix, out, depth) {
     out = out || {};
@@ -285,7 +320,7 @@
         if (session.history.length > 10) session.history.shift();
         session.data = res.data; session.ts = Date.now();
         saveSession(slug, session); bumpToday();
-        say('ai', 'تم. عدّلت: ' + res.applied.join('، ') +
+        say('ai', 'تم. عدّلت: ' + res.applied.map(humanField).join('، ') +
           (res.skipped ? ' — وتخطّيت ' + res.skipped + ' حقل خارج نطاق التعديل (التصميم أو الألوان مثلاً).' : ''));
         showDownload();
       }).catch(function (e) {
