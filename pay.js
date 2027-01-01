@@ -336,6 +336,17 @@
     var nameSite = base + '-website.html';
     var nameInfo = base + '-info.zip';
     var tries = 0;
+    function success(msg) {
+      var d = document.getElementById('qaw-success');
+      if (!d) {
+        d = document.createElement('div');
+        d.id = 'qaw-success';
+        d.style.cssText = 'margin-top:10px;padding:12px;border-radius:12px;background:#12240b;color:#c6f55e;' +
+          'font-weight:900;font-size:13.5px;text-align:center';
+        zone.appendChild(d);
+      }
+      d.textContent = msg;
+    }
     function paint(st) {
       zone.innerHTML = '';
       if (!st) return;
@@ -345,12 +356,14 @@
           (IN_APP ? 'نزّل الموقع (متبقي ' : 'افتح الموقع الآن (متبقي ') + st.downloadsLeft + ')');
         go.onclick = function () {
           // If the buyer edited this template with the AI editor, hand over the edited pack.
-          if (window.__qawEditedPack && window.__qawEditedPack(order.slug || base, st.infoUrl, st.downloadUrl, nameSite)) return;
+          if (window.__qawEditedPack && window.__qawEditedPack(order.slug || base, st.infoUrl, st.downloadUrl, nameSite,
+              function () { success('نزلت النسخة المعدّلة ومعها كل الملفات'); })) return;
           // In the app the file is saved; in a browser the template opens as a real
           // page straight away, exactly like the free templates do.
-          if (IN_APP) { deliver(st.downloadUrl, nameSite); return; }
+          if (IN_APP) { deliver(st.downloadUrl, nameSite); success('نزلت الملفات — القالب كامل في مجلد التنزيلات'); return; }
           try { var w = window.open(st.downloadUrl + '&open=1', '_blank'); if (!w) window.location.href = st.downloadUrl; }
           catch (e) { window.location.href = st.downloadUrl; }
+          success('نزلت الملفات — القالب كامل في مجلد التنزيلات');
         };
         zone.appendChild(go);
         if (st.infoUrl) {
@@ -379,8 +392,10 @@
           if (st && st.paid && st.downloadsLeft > 0 && !zone.getAttribute('data-autodl')) {
             zone.setAttribute('data-autodl', '1');
             try {
-              if (window.__qawEditedPack && window.__qawEditedPack(order.slug || base, st.infoUrl, st.downloadUrl, nameSite)) return;
+              if (window.__qawEditedPack && window.__qawEditedPack(order.slug || base, st.infoUrl, st.downloadUrl, nameSite,
+                  function () { success('نزلت النسخة المعدّلة ومعها كل الملفات'); })) return;
               deliver(st.downloadUrl, nameSite);
+              success('نزلت الملفات — القالب كامل في مجلد التنزيلات');
             } catch (e) {}
           }
           if (!(st && st.paid) && tries < 200) setTimeout(tick, 4000);

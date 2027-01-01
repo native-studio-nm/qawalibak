@@ -374,14 +374,29 @@
     return src.slice(0, a) + JSON.stringify(data, null, 2) + src.slice(end + 1);
   }
 
-  function saveBlob(blob, name) {
+  function saveBlob(blob, name, done) {
+    // Inside the Android app a blob: link never reaches Android's downloader, so the
+    // bytes go through the app's own bridge and are written to the phone's Downloads.
+    if (window.QawNative && window.QawNative.saveBase64) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var s = String(fr.result || '');
+        var b64 = s.slice(s.indexOf(',') + 1);
+        try { window.QawNative.saveBase64(name, b64); } catch (e) {}
+        if (done) done();
+      };
+      fr.onerror = function () { if (done) done(); };
+      fr.readAsDataURL(blob);
+      return;
+    }
     var u = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = u; a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 4000);
+    if (done) done();
   }
 
-  window.__qawEditedPack = function (slug, infoUrl, siteUrl, siteName) {
+  window.__qawEditedPack = function (slug, infoUrl, siteUrl, siteName, after) {
     if (!slug || !window.fflate) return false;
     var raw = null;
     try { raw = JSON.parse(localStorage.getItem(storeKey(slug)) || 'null'); } catch (e) { raw = null; }
@@ -403,10 +418,12 @@
       });
       if (!touched) throw new Error('ما وجدت ملف البيانات داخل الحزمة');
       var out2 = window.fflate.zipSync(zip, { level: 6 });
-      saveBlob(new Blob([out2], { type: 'application/zip' }), slug + '-website-edited.zip');
-      clearSession(slug);
       var n = document.querySelector('#ai-sheet .ai-note');
-      if (n) n.textContent = 'تم التحميل — نسختك المعدّلة نزلت، والقالب رجع لأصله.';
+      saveBlob(new Blob([out2], { type: 'application/zip' }), slug + '-website-edited.zip', function () {
+        clearSession(slug);
+        if (n) n.textContent = 'نزلت النسخة المعدّلة ومعها كل الملفات. القالب رجع لأصله.';
+        if (typeof after === 'function') { try { after(); } catch (e) {} }
+      });
     }).catch(function (e) {
       var n2 = document.querySelector('#ai-sheet .ai-note');
       if (n2) n2.textContent = 'تعذّر تجهيز النسخة المعدّلة: ' + humanErr(e);
