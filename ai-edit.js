@@ -47,6 +47,11 @@
   }
 
   function $(s, r) { return (r || document).querySelector(s); }
+  function humanErr(e, fallback) {
+    var m = (e && e.message) ? String(e.message) : '';
+    if (!/[\u0600-\u06FF]/.test(m)) m = fallback || 'خطأ غير متوقع، جرّب مرة أخرى';
+    return m;
+  }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function email() {
     try { var s = JSON.parse(localStorage.getItem('qaw_session') || '{}'); return (s.email || s.name || 'anon').toLowerCase(); }
@@ -335,7 +340,7 @@
         }
         finish(res);
       }).catch(function (e) {
-        say('ai', 'ما قدرت أعدّل الآن (' + (e && e.message ? e.message : 'خطأ') + '). جرّب مرة أخرى.');
+        say('ai', 'ما قدرت أعدّل الآن (' + humanErr(e) + '). جرّب مرة أخرى.');
       }).then(function () { send.disabled = false; });
     }
     send.onclick = run;
@@ -404,7 +409,7 @@
       if (n) n.textContent = 'تم التحميل — نسختك المعدّلة نزلت، والقالب رجع لأصله.';
     }).catch(function (e) {
       var n2 = document.querySelector('#ai-sheet .ai-note');
-      if (n2) n2.textContent = 'تعذّر تجهيز النسخة المعدّلة: ' + (e && e.message ? e.message : 'خطأ');
+      if (n2) n2.textContent = 'تعذّر تجهيز النسخة المعدّلة: ' + humanErr(e);
     });
     return true;
   };
