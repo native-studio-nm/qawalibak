@@ -113,13 +113,14 @@
     if (keys.length > 40) return { ok: false, error: 'التعديل كبير مرة واحدة. اطلب أقل.' };
     var next = JSON.parse(JSON.stringify(data));
     var applied = [];
+    var skipped = 0;
     for (var i = 0; i < keys.length; i++) {
       var p = String(keys[i]).replace(/^(البيانات|القالب|data|template)\./i, '').trim();
       if (!p) continue;
       var cap = allowedPath(p, next);
-      if (!cap) return { ok: false, error: 'الحقل «' + p + '» غير قابل للتعديل.' };
+      if (!cap) { skipped++; continue; }               // خارج النطاق: نتجاهله ونكمل الباقي
       var v = clean(patch[p]);
-      if (v === null) return { ok: false, error: 'قيمة غير صالحة في «' + p + '».' };
+      if (v === null) { skipped++; continue; }
       if (v.length > cap) v = v.slice(0, cap);
       var parts = p.split('.');
       var o = next;
@@ -127,7 +128,10 @@
       o[parts[parts.length - 1]] = v;
       applied.push(p);
     }
-    return { ok: true, data: next, applied: applied };
+    if (!applied.length) {
+      return { ok: false, error: 'هذا الطلب خارج ما أقدر أعدّله. أقدر أغيّر النصوص والأسعار وبيانات التواصل داخل القالب؛ أما التصميم والألوان وإضافة صفحات فتحتاج تعديلاً يدوياً على الكمبيوتر.' };
+    }
+    return { ok: true, data: next, applied: applied, skipped: skipped };
   }
 
   /* ---------- النداء للنموذج ---------- */
@@ -245,7 +249,8 @@
         if (session.history.length > 10) session.history.shift();
         session.data = res.data; session.ts = Date.now();
         saveSession(slug, session); bumpToday(); draw();
-        say('ai', 'تم. عدّلت: ' + res.applied.join('، '));
+        say('ai', 'تم. عدّلت: ' + res.applied.join('، ') +
+          (res.skipped ? ' — وتخطّيت ' + res.skipped + ' حقل خارج نطاق التعديل (التصميم أو الألوان مثلاً).' : ''));
       }).catch(function (e) {
         say('ai', 'ما قدرت أعدّل الآن (' + (e && e.message ? e.message : 'خطأ') + '). جرّب مرة أخرى.');
       }).then(function () { send.disabled = false; dl.disabled = false; });
