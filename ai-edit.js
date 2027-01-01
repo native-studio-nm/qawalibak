@@ -114,7 +114,9 @@
     var next = JSON.parse(JSON.stringify(data));
     var applied = [];
     for (var i = 0; i < keys.length; i++) {
-      var p = keys[i], cap = allowedPath(p, next);
+      var p = String(keys[i]).replace(/^(البيانات|القالب|data|template)\./i, '').trim();
+      if (!p) continue;
+      var cap = allowedPath(p, next);
       if (!cap) return { ok: false, error: 'الحقل «' + p + '» غير قابل للتعديل.' };
       var v = clean(patch[p]);
       if (v === null) return { ok: false, error: 'قيمة غير صالحة في «' + p + '».' };
@@ -131,7 +133,7 @@
   /* ---------- النداء للنموذج ---------- */
   function askModel(data, instruction) {
     var sys = 'أنت محرر بيانات قالب موقع عربي. تصلك بيانات القالب JSON وأمر صاحب الموقع. ' +
-      'أعد فقط الحقول التي تتغيّر، ككائن JSON مسطح بمفاتيح منقّطة مثل hero.head أو items.1.price أو contact.whatsapp. ' +
+      'أعد فقط الحقول التي تتغيّر، ككائن JSON مسطح بمفاتيح منقّطة مثل hero.head أو items.1.price أو contact.whatsapp، بلا أي بادئة قبل المفتاح. ' +
       'لا تغيّر أي حقل لم يُطلب، ولا تكتب أي شرح أو نص خارج JSON. حافظ على أسلوب النص العربي.';
     var usr = JSON.stringify({ 'البيانات': data, 'الأمر': instruction });
     return fetch(API + '/v1/chat/completions', {
